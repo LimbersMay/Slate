@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Slate · Claqueta completa (ronda 4)</title>
+<style>
+:root{--coral:#ff5a47;--tinta:#14161b}
+.v{--fondo:#14161b;--celda:#22252d;--celda2:#2e323c;--texto:#f3f1ec;--suave:#a9adb8;--verde:#5fce8a;--ambar:#ffb547;--rojo:#ff8a7c}
+.v.claro{--fondo:#f3f1ec;--celda:#e3e0d8;--celda2:#d5d1c7;--texto:#14161b;--suave:#565862;--verde:#1f8a4c;--ambar:#a86500;--rojo:#b3261a}
+*{box-sizing:border-box;margin:0}
+body{padding:32px 28px 64px;background:#cfd2d9;color:#1b1d23;font:15px/1.4 "Segoe UI Variable Text","Segoe UI",sans-serif}
+header,.mesa{max-width:940px;margin:0 auto}
+h1{font-size:26px;font-weight:650;letter-spacing:-.01em;margin-bottom:4px}
+header p{max-width:64ch}
+.mandos{display:flex;flex-wrap:wrap;gap:10px 22px;margin:18px 0 26px}
+.mandos div{display:flex;flex-wrap:wrap;gap:4px}
+.mandos button{padding:8px 14px;border-radius:7px;background:#fff8;color:#1b1d23}
+.mandos button:hover{background:#fff}
+.mandos [aria-pressed=true]{background:#1b1d23;color:#fff}
+.mandos :focus-visible{outline-color:#1b1d23}
+.mesa{display:grid;grid-template-columns:440px 1fr;gap:48px;align-items:start}
+.mesa h2{font-size:16px;font-weight:650;margin-bottom:10px}
+.hoy img{display:block;max-width:100%;width:400px;border-radius:10px;box-shadow:0 18px 50px #1b1d2355}
+.hoy p{margin-top:14px;max-width:46ch}
+@media(max-width:920px){.mesa{grid-template-columns:minmax(0,440px)}}
+
+button,input{font:inherit;color:inherit;border:0}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--texto);outline-offset:2px}
+
+/* La ventana: tamaño fijo, para que nada salte al cambiar de paso */
+.v{width:440px;height:638px;display:flex;flex-direction:column;background:var(--fondo);color:var(--texto);border-radius:10px;box-shadow:0 18px 50px #1b1d2355,0 0 0 1px #0003;overflow:hidden}
+.titulo{flex:none;height:36px;display:flex;align-items:center;gap:9px;padding-left:13px;font-size:12.5px}
+.titulo img{width:17px;height:17px}
+.titulo i{margin-left:auto;font-style:normal;letter-spacing:22px;color:var(--suave)}
+main{flex:1;min-height:0;display:flex;flex-direction:column;padding:4px 20px 18px}
+
+.cabeza{flex:none;position:relative;height:109px}
+.linea{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:32px}
+.estado{display:flex;align-items:center;gap:9px;font-weight:600;min-width:0}
+.estado::before{content:"";flex:none;width:9px;height:9px;border-radius:9px;background:var(--c)}
+.busca .estado::before{animation:late .9s infinite alternate}
+@keyframes late{to{opacity:.25}}
+.mini{flex:none;padding:6px 12px;border-radius:7px;background:var(--celda);font-size:14px}
+.mini:hover{background:var(--celda2)}
+
+/* El palo: abierto en reposo, cerrado al grabar */
+.palo{position:absolute;inset:auto 0 5px;height:42px;border-radius:7px;transform-origin:0 100%;transform:rotate(-4deg);transition:transform .16s ease-in;overflow:hidden}
+.palo::before{content:"";position:absolute;inset:0 -150px;background:repeating-linear-gradient(115deg,var(--texto) 0 118px,#0000 118.6px 134px,var(--texto) 134.6px 136px)}
+.graba .palo{transform:none}
+
+.bloque{flex:1 1 0;min-height:84px;display:flex;flex-direction:column;justify-content:space-between;gap:4px;width:100%;padding:15px 18px 14px;border-radius:7px;background:var(--coral);color:var(--tinta);text-align:left;overflow:hidden}
+.bloque:hover{background:#ff6d5c}.bloque:active{background:#f04a37}
+.bloque b{font:600 54px/.95 Bahnschrift,"Segoe UI",sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.graba .bloque b{font-size:92px}
+.corto .bloque b{font-size:38px}
+.bloque span{font-weight:600}
+.fila{display:flex;justify-content:space-between;gap:12px}
+.lista .bloque,.busca .bloque{display:none}
+
+.pliegue{flex:none;display:grid}
+.graba .pliegue{display:none}
+.lista .pliegue,.busca .pliegue{flex:1;min-height:0}
+.panel{min-height:0}
+.lista .panel,.busca .panel{display:flex;flex-direction:column;overflow-y:auto}
+.mosaico{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;padding-top:5px}
+.cel{grid-column:1/-1;position:relative;background:var(--celda);border-radius:7px;padding:10px 14px 11px;min-width:0}
+.cel.t{grid-column:span 2}
+label,.et{display:block;font-size:13px;color:var(--suave)}
+.cel input.txt{appearance:none;width:100%;background:none;font-size:17px;font-weight:600;padding:0;border-radius:2px}
+.cel input.txt::placeholder{color:var(--texto);opacity:1}
+.cel.t{padding:0}
+.valor{position:relative;display:block;width:100%;padding:10px 14px 11px;border-radius:7px;background:none;text-align:left}
+.valor:hover,.valor[aria-expanded=true]{background:var(--celda2)}
+.valor b{display:block;font-size:17px;font-weight:600}
+.valor::after{content:"";position:absolute;right:15px;top:37px;width:7px;height:7px;border:solid var(--suave);border-width:2px 0 0 2px;transform:rotate(45deg)}
+.menu{position:absolute;z-index:2;left:0;bottom:calc(100% + 5px);width:212px;padding:5px;border-radius:9px;background:var(--celda2);box-shadow:0 10px 30px #0007,0 0 0 1px var(--fondo)}
+.cel.t:nth-last-of-type(2) .menu{left:auto;right:0}
+.menu button{display:block;width:100%;padding:7px 12px 8px;border-radius:6px;background:none;text-align:left}
+.menu button:hover,.menu button:focus-visible{background:var(--celda)}
+.menu b{display:block;font-weight:600}
+.menu [aria-selected=true]{background:var(--texto);color:var(--fondo)}
+.menu [aria-selected=true] .nota{color:inherit;opacity:.8}
+.nota{font-size:13px;color:var(--suave)}
+.seg{display:flex;gap:3px;margin:6px -6px 6px}
+.seg button{flex:1;padding:8px 4px;border-radius:6px;background:none;white-space:nowrap}
+.seg button:hover{background:var(--celda2)}
+.seg [aria-checked=true]{background:var(--texto);color:var(--fondo);font-weight:600}
+.inter{display:flex;width:100%;align-items:center;justify-content:space-between;background:none;padding:3px 0;text-align:left;font-weight:600}
+.inter::after{content:"";flex:none;width:42px;height:24px;border-radius:12px;background:radial-gradient(circle at 12px 50%,var(--suave) 7px,#0000 7.6px),var(--celda2)}
+.inter[aria-checked=true]::after{background:radial-gradient(circle at 30px 50%,var(--fondo) 7px,#0000 7.6px),var(--texto)}
+.pie{width:100%;padding:11px 14px 0;background:none;text-align:left;color:var(--suave)}
+.pie:hover,.enlace:hover{color:var(--texto)}
+.enlace{background:none;padding:3px 0;text-decoration:underline;text-underline-offset:3px}
+.inversa{background:var(--texto);color:var(--fondo)}
+.inversa .enlace{color:inherit;font-weight:600;margin-right:16px}
+
+/* Dispositivos */
+.disp{display:flex;align-items:center;gap:12px;padding:0}
+.disp .ir{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 14px;border-radius:7px;background:none;text-align:left}
+.disp .ir:hover{background:var(--celda2)}
+.disp b{display:block;font-size:17px;font-weight:600}
+.disp em{font-style:normal;font-weight:600}
+.disp .olv{flex:none;margin-right:14px;color:var(--suave)}
+.disp.uso{background:var(--texto);color:var(--fondo)}
+.disp.uso .nota,.disp.uso .olv{color:inherit;opacity:.8}
+.disp.uso .ir:hover{background:none}
+.disp.no{background:none;box-shadow:inset 0 0 0 1.5px var(--celda2);color:var(--suave)}
+.disp.no .ir{cursor:default}.disp.no .ir:hover{background:none}
+.empareja ol{margin:6px 0 12px;padding-left:19px}
+.empareja li{padding-left:3px}
+.empareja .fila b{font-size:17px;font-weight:600}
+.cod{position:relative;display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.cod input{position:absolute;inset:0;width:100%;opacity:0;cursor:text}
+.cod span{height:48px;border-radius:6px;background:var(--celda2);display:grid;place-items:center;font:600 24px Bahnschrift,"Segoe UI",sans-serif}
+.cod input:focus~span.aqui{outline:2px solid var(--texto);outline-offset:-2px}
+.mal{color:var(--rojo);font-weight:600}
+.falta{margin-top:auto;padding:14px 14px 0}
+.vacio{font-size:16px;padding:18px 14px}
+.vacio b{display:block;font:600 34px/1.05 Bahnschrift,"Segoe UI",sans-serif;letter-spacing:-.01em;margin-bottom:12px}
+@media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Claqueta, de principio a fin</h1>
+  <p>Es una maqueta que se puede usar: elige un dispositivo, escribe cualquier código de 6 dígitos, cambia opciones y graba. No graba nada de verdad.</p>
+  <div class="mandos"><div id="pasos"></div><div id="temas"></div></div>
+</header>
+<div class="mesa">
+  <div><h2>Propuesta</h2>
+    <div class="v" id="v">
+      <div class="titulo"><img src="../../../icono.svg" alt="">Slate<i>–✕</i></div>
+      <main><div class="cabeza"><div class="linea" id="linea"></div><div class="palo"></div></div>
+        <button class="bloque" id="rec"></button>
+        <div class="pliegue"><div class="panel" id="panel"></div></div></main>
+    </div></div>
+  <div class="hoy"><h2>Slate hoy</h2><img id="foto" alt=""><p id="cambio"></p></div>
+</div>
+<script>
+const OPC = {
+  sonido: ["Sonido", [["ambos","Duplicado","Se graba en la PC y se sigue oyendo en el dispositivo."],["solo","Solo en la PC","Se graba en la PC y el dispositivo queda en silencio."],["no","Sin sonido","El video no tendrá sonido."]]],
+  calidad: ["Calidad", [["16","Alta","7 GB por hora"],["8","Media","3,6 GB por hora"],["4","Ligera","1,8 GB por hora"]]],
+  fps: ["Fluidez", [["60","60 fps","Más suave"],["30","30 fps","Exige menos"]]],
+  res: ["Resolución", [["1920","1920","Para casi todo"],["0","Original","Más detalle"]]],
+  formato: ["Formato", [["mkv","MKV","Conserva lo grabado aunque la PC se apague."],["mp4","MP4","Más fácil de editar, pero si la PC se apaga mientras grabas, el video se pierde."]]],
+};
+const PASOS = [["busca","Buscando"],["elige","Elegir dispositivo"],["codigo","Escribir código"],["graba0","Lista para grabar"],["graba","Grabando"],["guardado","Guardado"]];
+const CAMBIO = {
+  busca: "El punto late mientras busca, así se nota que está trabajando.",
+  elige: "La lista ocupa el sitio principal y el dispositivo en uso destaca del resto.",
+  codigo: "Los pasos y el código salen dentro del dispositivo que elegiste. Al escribir el sexto dígito se empareja, sin pulsar nada más.",
+  graba0: "Todo el bloque coral es el botón. El sonido y su explicación quedan a la vista, sin abrir un panel aparte.",
+  graba: "La claqueta se cierra de un golpe seco y el bloque cubre las opciones: el tiempo se lee desde lejos y se detiene pulsando en cualquier parte.",
+  guardado: "El video terminado aparece junto al botón, listo para verlo o para grabar otro.",
+};
+const S = {paso: "graba0", claro: false, actual: "poco", par: null, cod: "", mal: false, ip: false, mas: false, menu: null, sonido: "ambos", calidad: "16", fps: "60", res: "1920", formato: "mkv", toques: false, nombre: "", t: 0, final: 754,
+  disp: [["poco","POCO Pad","Conectado por wifi","uso"],["s10","Galaxy S10","192.168.1.42","con"],["pix","Pixel 8","192.168.1.57","nuevo"],["red","Redmi Note 11","No disponible ahora","no"]]};
+for (const x of location.hash.slice(1).split("&")) { const [k, v] = x.split("="); if (k) S[k] = v === "1" ? true : v; }
+
+const $ = id => document.getElementById(id);
+const op = k => OPC[k][1].find(o => o[0] === S[k]);
+const dos = n => String(n).padStart(2, "0");
+const reloj = s => (s >= 3600 ? Math.floor(s / 3600) + ":" : "") + dos(Math.floor(s / 60) % 60) + ":" + dos(s % 60);
+const peso = s => { const mb = s * S.calidad / 8; return mb > 1000 ? (mb / 1000).toFixed(1).replace(".", ",") + " GB" : Math.round(mb) + " MB"; };
+const limpio = () => S.nombre.trim().replace(/[<>&"]/g, "");
+const archivo = () => (limpio() ? limpio() + "_01" : "Honor of Kings 2026-12-31 17-10") + "." + S.formato;
+const act = () => S.disp.find(d => d[0] === S.actual);
+const seg = k => `<div class="seg" role="radiogroup" aria-label="${OPC[k][0]}">${OPC[k][1].map(o => `<button role="radio" id="${k}-${o[0]}" aria-checked="${S[k] === o[0]}" data-k="${k}" data-v="${o[0]}">${o[1]}</button>`).join("")}</div>`;
+const grupo = k => `<div class="cel"><div class="et">${OPC[k][0]}</div>${seg(k)}<div class="nota">${op(k)[2]}</div></div>`;
+const cel = k => `<div class="cel t"><button class="valor" id="m-${k}" data-m="${k}" aria-haspopup="listbox" aria-expanded="${S.menu === k}"><span class="et">${OPC[k][0]}</span><b>${op(k)[1]}</b><span class="nota">${op(k)[2]}</span></button>${S.menu === k ? `<div class="menu" role="listbox" aria-label="${OPC[k][0]}">${OPC[k][1].map(o => `<button role="option" id="${k}-${o[0]}" aria-selected="${S[k] === o[0]}" data-k="${k}" data-v="${o[0]}"><b>${o[1]}</b><span class="nota">${o[2]}</span></button>`).join("")}</div>` : ""}</div>`;
+
+function opciones() {
+  const hecho = S.paso === "guardado" ? `<div class="cel inversa"><b>${archivo()}</b><div>${reloj(S.final)}, ${peso(S.final)}</div><button class="enlace">Ver video</button><button class="enlace">Abrir carpeta</button></div>` : "";
+  return `<div class="mosaico">${hecho}${S.mas
+    ? `${grupo("formato")}<div class="cel fila"><div><div class="et">Carpeta</div><b style="font-size:17px;font-weight:600">Videos › Tableta</b></div><button class="enlace">Cambiar</button></div><div class="cel"><button class="inter" id="toques" role="switch" aria-checked="${S.toques}" data-a="toques">Mostrar toques</button></div>`
+    : `${grupo("sonido")}${cel("calidad")}${cel("fps")}${cel("res")}<div class="cel"><label for="nombre">Nombre</label><input class="txt" id="nombre" data-n placeholder="Automático" value="${S.nombre.replace(/"/g, "&quot;")}"></div>`}</div>
+    <button class="pie" id="mas" data-a="mas">${S.mas ? "Volver a sonido, imagen y nombre" : "Formato, carpeta y toques"}</button>`;
+}
+function dispositivos() {
+  if (S.paso === "busca") return `<div class="vacio"><b>Enciende tu tableta o teléfono</b>Activa Depuración inalámbrica en este mismo wifi, o conéctalo por cable.</div>${pie()}`;
+  return `<div class="mosaico">${S.disp.map(([id, n, det, tipo]) => S.par === id
+    ? `<div class="cel empareja"><div class="fila"><b>${n}</b><button class="enlace nota" data-a="nopar">Cancelar</button></div>
+        <ol><li>En el dispositivo, abre <b>Depuración inalámbrica</b>.</li><li>Toca <b>Vincular dispositivo con código de sincronización</b>.</li><li>Escribe aquí el código que aparece:</li></ol>
+        <div class="cod"><input id="cod" inputmode="numeric" autocomplete="off" maxlength="6" data-cod value="${S.cod}" aria-label="Código de 6 dígitos">${[0,1,2,3,4,5].map(i => `<span class="${i === Math.min(S.cod.length, 5) ? "aqui" : ""}">${S.cod[i] ?? ""}</span>`).join("")}</div>
+        ${S.mal ? `<p class="mal" style="margin-top:9px">Ese código no sirve. Ciérralo en el dispositivo, ábrelo otra vez y escribe el nuevo.</p>` : ""}</div>`
+    : `<div class="cel disp ${tipo}"><button class="ir" id="d-${id}" data-d="${id}" ${tipo === "no" ? "disabled" : ""}><span><b>${n}</b><span class="nota">${det}</span></span><em>${{uso: "En uso", listo: "Usar", con: "Conectar", nuevo: "Emparejar", no: ""}[tipo]}</em></button>${tipo === "nuevo" ? "" : `<button class="enlace olv nota" data-o="${id}" aria-label="Olvidar ${n}">Olvidar</button>`}</div>`).join("")}</div>${pie()}`;
+}
+const pie = () => `<div class="falta">${S.paso !== "elige" ? "" : `<p class="nota">¿No aparece el tuyo? Enciende su pantalla y activa Depuración inalámbrica en este wifi, o conéctalo por cable.</p>`}
+  ${S.ip ? `<div class="fila" style="margin-top:8px"><input class="cel" id="ip" style="flex:1" aria-label="IP y puerto" placeholder="192.168.1.42:41123"><button class="mini">Conectar</button></div>` : `<button class="enlace nota" id="b-ip" data-a="ip">Escribir IP y puerto</button>`}</div>`;
+
+function pintar() {
+  const foco = document.activeElement?.id, pos = document.activeElement?.selectionStart, p = S.paso, enLista = p === "elige" || p === "codigo";
+  if (p === "codigo" && !S.par) S.par = "pix";
+  $("pasos").innerHTML = PASOS.map(e => `<button id="e-${e[0]}" data-e="${e[0]}" aria-pressed="${p === e[0]}">${e[1]}</button>`).join("");
+  $("temas").innerHTML = [["", "Oscuro"], ["1", "Claro"]].map(t => `<button id="t-${t[0]}" data-t="${t[0]}" aria-pressed="${S.claro === !!t[0]}">${t[1]}</button>`).join("");
+  $("v").className = "v" + (S.claro ? " claro" : "") + (p === "graba" ? " graba" : enLista ? " lista" : p === "busca" ? " busca" : p === "guardado" ? " corto" : "");
+  const [c, txt] = p === "busca" ? ["var(--suave)", "Buscando dispositivos…"] : enLista ? (S.par ? ["var(--ambar)", "Falta el código"] : ["var(--suave)", "Elige un dispositivo"]) : p === "graba" ? ["var(--coral)", "Grabando " + act()[1]] : ["var(--verde)", act()[1] + " conectado"];
+  $("linea").innerHTML = `<div class="estado" style="--c:${c}">${txt}</div>${p === "busca" || p === "graba" ? "" : enLista ? (S.actual ? `<button class="mini" id="volver" data-a="volver">Volver</button>` : "") : `<button class="mini" id="cambiar" data-a="cambiar">Cambiar</button>`}`;
+  $("rec").innerHTML = p === "graba" ? `<div class="fila"><span>Honor of Kings</span><span data-peso>${peso(S.t)}</span></div><b data-reloj>${reloj(S.t)}</b><span>Pulsa para detener</span>`
+    : `${p === "guardado" ? "" : `<span>${limpio() ? "Se guardará como " + archivo() : "El video tomará el nombre de la app que uses"}</span>`}<b>${p === "guardado" ? "Grabar otro" : "Grabar"}</b>`;
+  const panel = $("panel"); panel.inert = p === "graba";
+  if (p !== "graba" || !panel.innerHTML) panel.innerHTML = enLista || p === "busca" ? dispositivos() : opciones();
+  $("foto").src = enLista || p === "busca" ? "hoy-dispositivos.png" : "hoy-grabar.png"; $("foto").alt = "Captura de la ventana actual de Slate"; $("cambio").textContent = CAMBIO[p];
+  if (foco && $(foco)) { $(foco).focus({preventScroll: true}); if (pos != null) $(foco).setSelectionRange?.(pos, pos); }
+}
+function ir(p) {
+  if (p === "guardado") S.final = S.t || 754;
+  S.t = 0; S.paso = p; S.mal = false; S.cod = ""; S.par = null;
+  if (!["busca", "elige", "codigo"].includes(p) && !S.actual) usar("poco");
+}
+function usar(id) { S.actual = id; for (const d of S.disp) { if (d[3] === "uso") d[3] = "listo"; if (d[0] === id) { d[3] = "uso"; d[2] = "Conectado por wifi"; } } }
+addEventListener("click", ev => {
+  const b = ev.target.closest("button"), abierto = S.menu; S.menu = null;
+  if (!b) { if (abierto) pintar(); return; }
+  const d = b.dataset;
+  if (d.m) { if (abierto !== d.m) S.menu = d.m; pintar(); if (S.menu) $(`${d.m}-${S[d.m]}`).focus({focusVisible: ev.detail === 0}); return; }
+  if (abierto && d.k === abierto) { S[d.k] = d.v; pintar(); $("m-" + abierto).focus({focusVisible: ev.detail === 0}); return; }
+  if (d.e) ir(d.e);
+  else if ("t" in d) S.claro = !!d.t;
+  else if (d.k) S[d.k] = d.v;
+  else if (b.id === "rec") ir(S.paso === "graba" ? "guardado" : "graba");
+  else if (d.d) { const x = S.disp.find(x => x[0] === d.d); if (x[3] === "nuevo") { S.par = d.d; S.cod = ""; S.mal = false; S.paso = "codigo"; pintar(); $("cod").focus(); return; } usar(d.d); ir("graba0"); }
+  else if (d.o) { S.disp = S.disp.filter(x => x[0] !== d.o); if (S.actual === d.o) S.actual = null; if (!S.disp.length) location.reload(); }
+  else if (d.a === "nopar") ir("elige");
+  else if (d.a === "cambiar") ir("elige");
+  else if (d.a === "volver") ir("graba0");
+  else if (d.a) S[d.a] = !S[d.a];
+  else return;
+  pintar();
+});
+addEventListener("keydown", ev => {
+  if (!S.menu) return;
+  const l = [...document.querySelectorAll(".menu button")], n = l.indexOf(document.activeElement), k = S.menu;
+  if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { ev.preventDefault(); l[(n + (ev.key === "ArrowDown" ? 1 : l.length - 1)) % l.length].focus(); }
+  if (ev.key === "Escape" || ev.key === "Tab") { ev.preventDefault(); S.menu = null; pintar(); $("m-" + k).focus(); }
+});
+addEventListener("input", ev => {
+  const x = ev.target;
+  if ("n" in x.dataset) { S.nombre = x.value; pintar(); }
+  if ("cod" in x.dataset) {
+    S.cod = x.value.replace(/\D/g, ""); S.mal = false;
+    if (S.cod === "000000") { S.mal = true; S.cod = ""; }
+    if (S.cod.length === 6) { usar(S.par); ir("graba0"); }
+    pintar();
+  }
+});
+setInterval(() => {
+  if (S.paso !== "graba") return;
+  S.t++;
+  document.querySelector("[data-reloj]").textContent = reloj(S.t); document.querySelector("[data-peso]").textContent = peso(S.t);
+}, 1000);
+S.t = +S.t; pintar();
+</script>
+</body>
+</html>
