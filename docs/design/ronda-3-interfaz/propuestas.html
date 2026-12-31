@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Slate · interfaz (ronda 3)</title>
+<style>
+:root{--noche:#14161b;--celda:#22252d;--celda2:#2e323c;--crema:#f3f1ec;--gris:#a3a7b3;--coral:#ff5a47;--verde:#5fce8a;--ambar:#ffb547}
+*{box-sizing:border-box;margin:0}
+body{padding:36px 32px 80px;background:#cfd2d9;color:#1b1d23;font:15px/1.4 "Segoe UI Variable Text","Segoe UI",sans-serif}
+header{max-width:900px;margin:0 auto 40px}
+h1{font-size:28px;font-weight:650;letter-spacing:-.01em;margin-bottom:6px}
+header p{max-width:62ch}
+.estados{display:flex;flex-wrap:wrap;gap:4px;margin-top:18px}
+.estados button{padding:8px 16px;border-radius:7px;background:#fff8;color:#1b1d23}
+.estados [aria-pressed=true]{background:#1b1d23;color:#fff}
+section{max-width:900px;margin:0 auto 64px}
+section>h2{font-size:20px;font-weight:650}
+section>p{max-width:62ch;margin:2px 0 20px}
+
+button,select,input{font:inherit;color:inherit;border:0}
+button,select{cursor:pointer}
+:focus-visible{outline:2px solid var(--crema);outline-offset:2px}
+.estados :focus-visible{outline-color:#1b1d23}
+.num{font-family:Bahnschrift,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+.suave{color:var(--gris)}
+
+.v{background:var(--noche);color:var(--crema);border-radius:10px;box-shadow:0 18px 50px #1b1d2355,0 0 0 1px #0006;overflow:hidden}
+.titulo{height:36px;display:flex;align-items:center;gap:9px;padding:0 0 0 13px;font-size:12.5px}
+.titulo img{width:17px;height:17px}
+.titulo i{margin-left:auto;font-style:normal;letter-spacing:22px;color:var(--gris)}
+.estado{display:flex;align-items:center;gap:9px;font-weight:600}
+.estado::before{content:"";width:9px;height:9px;border-radius:9px;background:var(--c)}
+.graba .estado::before{animation:late 1s infinite alternate}
+@keyframes late{to{opacity:.25}}
+
+.seg{display:flex;gap:3px;background:var(--celda);padding:3px;border-radius:8px}
+.seg button{flex:1;padding:8px 6px;border-radius:6px;background:none;white-space:nowrap;font-size:14px}
+.seg button:hover{background:var(--celda2)}
+.seg [aria-checked=true]{background:var(--crema);color:var(--noche);font-weight:600}
+.inter{display:flex;width:100%;align-items:center;justify-content:space-between;background:none;padding:0;text-align:left}
+.inter::after{content:"";flex:none;width:42px;height:24px;border-radius:12px;background:radial-gradient(circle at 12px 50%,var(--gris) 7px,#0000 7.6px),var(--celda2)}
+.inter[aria-checked=true]::after{background:radial-gradient(circle at 30px 50%,var(--noche) 7px,#0000 7.6px),var(--crema)}
+input{width:100%;background:var(--celda);border-radius:8px;padding:10px 12px}
+input::placeholder{color:var(--gris);opacity:1}
+.nota{font-size:13px;color:var(--gris);margin-top:6px}
+.enlace{background:none;padding:0;text-decoration:underline;text-underline-offset:3px}
+
+/* 1. Claqueta: la ventana es el icono */
+.a{width:440px}
+.a main{padding:6px 20px 20px}
+.cabeza{position:relative;height:104px}
+.palo{position:absolute;inset:auto 0 6px;height:46px;border-radius:7px;transform-origin:0 100%;transform:rotate(-6deg);
+  background:linear-gradient(115deg,var(--crema) 29%,#0000 29.3% 33%,var(--crema) 33.3% 62%,#0000 62.3% 66%,var(--crema) 66.3%)}
+.graba .palo{transform:none;animation:golpe .38s cubic-bezier(.5,0,.9,.4)}
+@keyframes golpe{0%{transform:rotate(-6deg)}35%{transform:rotate(-8deg)}80%{transform:none}90%{transform:rotate(-1.2deg)}}
+.bloque{display:flex;flex-direction:column;justify-content:space-between;width:100%;height:188px;padding:18px 20px 16px;border-radius:7px;background:var(--coral);color:var(--noche);text-align:left}
+button.bloque:hover{background:#ff6d5c}button.bloque:active{background:#f04a37}
+.bloque b{font:600 60px/.9 Bahnschrift,"Segoe UI",sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.bloque span{font-weight:600}
+.bloque .fila{display:flex;justify-content:space-between;gap:12px}
+.bloque.espera{background:var(--celda);color:var(--crema)}
+.bloque.espera b{font-size:34px;line-height:1.05}
+.bloque.espera span{font-weight:400;color:var(--gris)}
+.mosaico{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:5px}
+.cel{position:relative;background:var(--celda);border-radius:7px;padding:10px 14px 11px;min-width:0}
+.cel:hover{background:var(--celda2)}
+.cel.ancha{grid-column:1/-1}
+.cel>label{display:block;font-size:13px;color:var(--gris)}
+.cel select{appearance:none;width:100%;background:none;font-size:17px;font-weight:600;padding:0;text-overflow:ellipsis}
+.cel select option{background:var(--celda);font-size:15px}
+.cel input{background:none;padding:0;font-size:17px;font-weight:600;border-radius:2px}
+.cel input::placeholder{font-weight:400}
+.cel:has(select)::after{content:"";position:absolute;right:15px;bottom:19px;width:7px;height:7px;border:solid var(--gris);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.cel.lista{background:var(--crema);color:var(--noche)}
+.acc{display:flex;gap:18px;margin-top:8px;font-weight:600}
+.mas{width:100%;padding:12px 14px 0;background:none;text-align:left;color:var(--gris)}
+.mas:hover{color:var(--crema)}
+
+/* 2. Estudio: todo a la vista */
+.b{width:880px}
+.b main{display:grid;grid-template-columns:1fr 340px}
+.escena{padding:14px 28px 28px;display:flex;flex-direction:column;gap:18px}
+.tab{aspect-ratio:1.55;border:11px solid #07080a;outline:2px solid #434854;border-radius:26px;background:#23262f;display:grid;place-content:center;justify-items:center;gap:16px;text-align:center;padding:20px}
+.rec{width:104px;height:104px;border-radius:99px;background:none;border:5px solid var(--crema);display:grid;place-items:center}
+.rec::before{content:"";width:78px;height:78px;border-radius:40px;background:var(--coral);transition:.18s}
+.rec:hover::before{background:#ff7565}
+.graba .rec::before{width:38px;height:38px;border-radius:8px}
+.tab .num{font-size:64px;line-height:1;font-weight:600}
+.lado{background:#1b1e25;padding:18px 24px 24px;display:grid;gap:18px;align-content:start}
+.lado h3{font-size:14px;font-weight:600;margin-bottom:7px}
+.dato{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--celda2)}
+.dato b{font-weight:600;text-align:right}
+
+/* 3. Barra: ocupa lo mínimo */
+.c{width:660px;border-radius:16px}
+.barra{display:flex;align-items:center;gap:14px;padding:11px 14px 11px 12px}
+.c .rec{flex:none;width:50px;height:50px;border-width:3px}
+.c .rec::before{width:36px;height:36px}
+.c.graba .rec::before{width:18px;height:18px;border-radius:4px}
+.c .quien{flex:1;min-width:0;line-height:1.3}
+.c .quien .num{font-size:27px;line-height:1}
+.c .quien>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{padding:9px 13px;border-radius:9px;background:var(--celda);white-space:nowrap;font-size:14px}
+.chip:hover{background:var(--celda2)}
+.chip[aria-expanded=true]{background:var(--crema);color:var(--noche)}
+.cajon{display:grid;grid-template-columns:1fr 1fr;gap:18px 24px;padding:16px 20px 22px;border-top:1px solid var(--celda2)}
+.cajon h3{font-size:14px;font-weight:600;margin-bottom:7px}
+.apagado{opacity:.4;pointer-events:none}
+@media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Tres interfaces para Slate</h1>
+  <p>Son maquetas que se pueden usar: cambia opciones y pulsa el botón de grabar. No graban nada de verdad. Lo que cambies en una se refleja en las otras.</p>
+  <div class="estados" id="estados"></div>
+</header>
+<section><h2>1. Claqueta</h2><p>La ventana es el icono. El bloque coral entero es el botón, y al grabar la claqueta se cierra.</p><div id="a"></div></section>
+<section><h2>2. Estudio</h2><p>Ventana ancha con todas las opciones siempre a la vista, junto a tu tableta.</p><div id="b"></div></section>
+<section><h2>3. Barra</h2><p>Una barra pequeña que estorba poco. Un clic en cada botón cambia su valor; el resto está en Ajustes.</p><div id="c"></div></section>
+
+<script>
+const OPC = {
+  sonido: ["Sonido", [["ambos","Grabar y oír","Se graba en la PC y lo sigues oyendo en la tableta o los auriculares."],["solo","Solo grabar","Se graba en la PC y la tableta queda en silencio."],["no","Sin sonido","Solo se graba la imagen."]]],
+  fps: ["Fluidez", [["60","60 fps","El movimiento más suave."],["30","30 fps","Exige menos a la tableta y al wifi."]]],
+  calidad: ["Calidad", [["16","Alta","Unos 7 GB por hora."],["8","Media","Unos 3,6 GB por hora."],["4","Ligera","Unos 1,8 GB por hora. Para wifi lento."]]],
+  res: ["Resolución", [["1920","1920","Suficiente para casi todo."],["2560","Original (2560)","Todo el detalle de tu tableta. Exige más."]]],
+  formato: ["Formato", [["mkv","MKV","Si la grabación se corta, conserva lo grabado."],["mp4","MP4","Más fácil de editar, pero si se corta puede perderse."]]],
+};
+const S = {estado: "lista", sonido: "ambos", fps: "60", calidad: "16", res: "1920", formato: "mkv", toques: false, nombre: "", mas: false, cajon: false, t: 0, final: 0};
+const h = location.hash.slice(1); if (h) for (const x of h.split("&")) { const [k, v] = x.split("="); S[k] = v === "1" ? true : v; if (k === "estado" && v === "graba") S.t = 754; if (v === "guardado") S.final = 754; }
+
+const $ = id => document.getElementById(id);
+const op = k => OPC[k][1].find(o => o[0] === S[k]);
+const reloj = s => (s >= 3600 ? Math.floor(s / 3600) + ":" : "") + String(Math.floor(s / 60) % 60).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+const peso = s => { const mb = s * S.calidad / 8; return mb > 1000 ? (mb / 1000).toFixed(1).replace(".", ",") + " GB" : Math.round(mb) + " MB"; };
+const archivo = () => (S.nombre.trim() ? S.nombre.trim().replace(/[<>&"]/g, "") + "_01" : "Honor of Kings 2026-12-31 10-15") + "." + S.formato;
+const seg = (k, p) => `<div class="seg" role="radiogroup" aria-label="${OPC[k][0]}">${OPC[k][1].map(o => `<button role="radio" id="${p}-${k}-${o[0]}" aria-checked="${S[k] === o[0]}" data-k="${k}" data-v="${o[0]}">${o[1]}</button>`).join("")}</div>`;
+const bloque = (k, p) => `<div><h3>${OPC[k][0]}</h3>${seg(k, p)}<p class="nota">${op(k)[2]}</p></div>`;
+const cel = (k, clase = "") => `<div class="cel ${clase}"><label for="s-${k}">${OPC[k][0]}</label><select id="s-${k}" data-s="${k}">${OPC[k][1].map(o => `<option value="${o[0]}" ${S[k] === o[0] ? "selected" : ""}>${o[1]}</option>`).join("")}</select></div>`;
+const toques = p => `<button class="inter" id="${p}-toques" role="switch" aria-checked="${S.toques}" data-a="toques"><span>Mostrar los toques en la pantalla</span></button>`;
+const nombre = p => `<input id="${p}-nombre" data-n aria-label="Nombre del video" placeholder="Automático: app y fecha" value="${S.nombre.replace(/"/g, "&quot;")}">`;
+const titulo = `<div class="titulo"><img src="../../../icono.svg" alt="">Slate<i>–✕</i></div>`;
+const est = () => ({busca: ["var(--gris)", "Buscando la tableta…"], lista: ["var(--verde)", "POCO Pad lista"], graba: ["var(--coral)", "Grabando"], guardado: ["var(--verde)", "POCO Pad lista"]})[S.estado];
+const estado = () => `<div class="estado" style="--c:${est()[0]}">${est()[1]}</div>`;
+const ayuda = "Activa Depuración inalámbrica en la tableta y usa el mismo wifi que esta PC, o conéctala por cable.";
+const guardado = () => `<b>Guardado: ${archivo()}</b><div>${reloj(S.final)}, ${peso(S.final)}</div><div class="acc"><button class="enlace">Ver video</button><button class="enlace">Abrir carpeta</button></div>`;
+
+function claqueta() {
+  const g = S.estado === "graba", listo = !g && S.estado !== "busca";
+  const b = g ? `<button class="bloque" id="a-rec" data-a="rec" aria-label="Detener"><div class="fila"><span>Honor of Kings</span><span data-peso>${peso(S.t)}</span></div><b data-reloj>${reloj(S.t)}</b><span>Pulsa para detener</span></button>`
+    : listo ? `<button class="bloque" id="a-rec" data-a="rec"><span>${S.nombre.trim() ? "Se guardará como " + archivo() : "El video tomará el nombre de la app que uses"}</span><b>Grabar</b></button>`
+    : `<div class="bloque espera"><b>Enciende la tableta</b><span>${ayuda}</span></div>`;
+  return `<div class="v a ${g ? "graba" : ""}">${titulo}<main><div class="cabeza">${estado()}<div class="palo"></div></div>${b}${listo ? `<div class="mosaico">
+    ${S.estado === "guardado" ? `<div class="cel ancha lista">${guardado()}</div>` : ""}
+    ${cel("sonido")}${cel("calidad")}${cel("fps")}${cel("res")}
+    ${S.mas ? `<div class="cel ancha"><label for="a-nombre">Nombre del video</label>${nombre("a")}</div>${cel("formato")}<div class="cel"><label>Carpeta</label><button class="enlace" style="font-size:17px;font-weight:600">Videos › Tableta</button></div><div class="cel ancha">${toques("a")}</div>` : ""}
+    </div><p class="nota" style="padding:4px 14px 0">${op("sonido")[2]} ${op("calidad")[2]}</p><button class="mas" id="a-mas" data-a="mas" aria-expanded="${S.mas}">${S.mas ? "Menos opciones" : "Más opciones: nombre, formato, carpeta y toques"}</button>` : ""}</main></div>`;
+}
+function estudio() {
+  const g = S.estado === "graba", busca = S.estado === "busca";
+  const centro = busca ? `<p style="max-width:34ch;font-size:16px">${ayuda}</p>`
+    : `${g ? `<div class="num" data-reloj>${reloj(S.t)}</div>` : ""}<button class="rec" id="b-rec" data-a="rec" aria-label="${g ? "Detener" : "Grabar"}"></button><span style="font-size:16px;font-weight:600">${g ? "Detener" : "Grabar"}</span>`;
+  const lado = g ? `<div><h3 style="font-size:18px">Honor of Kings</h3>
+      ${[["Tamaño", `<span data-peso>${peso(S.t)}</span>`], ["Sonido", op("sonido")[1]], ["Fluidez", op("fps")[1]], ["Calidad", op("calidad")[1]], ["Resolución", op("res")[1]], ["Formato", op("formato")[1]]].map(x => `<div class="dato"><span class="suave">${x[0]}</span><b>${x[1]}</b></div>`).join("")}
+      <p class="nota">Puedes cambiar las opciones cuando termines.</p></div>`
+    : `${bloque("sonido", "b")}${bloque("calidad", "b")}<div><h3>Fluidez</h3>${seg("fps", "b")}</div><div><h3>Resolución</h3>${seg("res", "b")}</div>${bloque("formato", "b")}${toques("b")}`;
+  return `<div class="v b ${g ? "graba" : ""}">${titulo}<main><div class="escena">${estado()}<div class="tab">${centro}</div>${S.estado === "guardado" ? `<div class="cel lista">${guardado()}</div>` : ""}${g ? "" : `<div>${nombre("b")}<p class="nota">Se guarda en Videos › Tableta. <button class="enlace">Cambiar</button></p></div>`}</div><div class="lado">${lado}</div></main></div>`;
+}
+function barra() {
+  const g = S.estado === "graba", busca = S.estado === "busca";
+  const quien = g ? `<div class="num" data-reloj>${reloj(S.t)}</div><div class="suave">Honor of Kings, <span data-peso>${peso(S.t)}</span></div>`
+    : S.estado === "guardado" ? `<b>Guardado, ${reloj(S.final)}</b><div class="suave"><button class="enlace">Ver video</button> &nbsp; <button class="enlace">Abrir carpeta</button></div>`
+    : `${estado()}<div class="suave">${busca ? "Activa Depuración inalámbrica" : "Pulsa para grabar"}</div>`;
+  const chip = k => `<button class="chip" id="c-${k}" data-c="${k}" title="${op(k)[2]}">${op(k)[1]}</button>`;
+  return `<div class="v c ${g ? "graba" : ""}"><div class="barra"><button class="rec ${busca ? "apagado" : ""}" id="c-rec" data-a="rec" aria-label="${g ? "Detener" : "Grabar"}"></button><div class="quien">${quien}</div>
+    ${g ? "" : `${chip("sonido")}${chip("fps")}${chip("calidad")}<button class="chip" id="c-cajon" data-a="cajon" aria-expanded="${S.cajon}">Ajustes</button>`}</div>
+    ${S.cajon && !g ? `<div class="cajon">${bloque("sonido", "c")}${bloque("calidad", "c")}<div><h3>Fluidez</h3>${seg("fps", "c")}</div><div><h3>Resolución</h3>${seg("res", "c")}</div>${bloque("formato", "c")}<div><h3>Nombre del video</h3>${nombre("c")}</div><div style="grid-column:1/-1">${toques("c")}</div></div>` : ""}</div>`;
+}
+function pintar() {
+  const foco = document.activeElement?.id, pos = document.activeElement?.selectionStart;
+  $("estados").innerHTML = [["busca", "Sin tableta"], ["lista", "Lista"], ["graba", "Grabando"], ["guardado", "Guardado"]].map(e => `<button id="e-${e[0]}" data-e="${e[0]}" aria-pressed="${S.estado === e[0]}">${e[1]}</button>`).join("");
+  $("a").innerHTML = claqueta(); $("b").innerHTML = estudio(); $("c").innerHTML = barra();
+  if (foco && $(foco)) { $(foco).focus({preventScroll: true}); if (pos != null) $(foco).setSelectionRange?.(pos, pos); }
+}
+function ir(e) { if (e === "guardado") S.final = S.t || 754; if (e === "graba") S.t = 0; S.estado = e; if (e !== "graba") S.t = 0; }
+addEventListener("click", ev => {
+  const b = ev.target.closest("button"); if (!b) return;
+  const d = b.dataset;
+  if (d.e) ir(d.e);
+  else if (d.k) S[d.k] = d.v;
+  else if (d.c) { const l = OPC[d.c][1]; S[d.c] = l[(l.findIndex(o => o[0] === S[d.c]) + 1) % l.length][0]; }
+  else if (d.a === "rec") ir(S.estado === "graba" ? "guardado" : "graba");
+  else if (d.a) S[d.a] = !S[d.a];
+  else return;
+  pintar();
+});
+addEventListener("change", ev => { if (ev.target.dataset.s) { S[ev.target.dataset.s] = ev.target.value; pintar(); } });
+addEventListener("input", ev => { if ("n" in ev.target.dataset) { S.nombre = ev.target.value; pintar(); } });
+setInterval(() => {
+  if (S.estado !== "graba") return;
+  S.t++;
+  document.querySelectorAll("[data-reloj]").forEach(x => x.textContent = reloj(S.t));
+  document.querySelectorAll("[data-peso]").forEach(x => x.textContent = peso(S.t));
+}, 1000);
+pintar();
+</script>
+</body>
+</html>
