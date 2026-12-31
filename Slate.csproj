@@ -6,6 +6,13 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyTitle>Slate</AssemblyTitle>
+    <Version>1.0.0</Version>
+    <Product>Slate</Product>
+    <Company>Limbers May</Company>
+    <Copyright>Copyright © 2026 Limbers May</Copyright>
+    <Description>Record your Android screen on your PC</Description>
+    <RepositoryUrl>https://github.com/LimbersMay/Slate</RepositoryUrl>
+    <PathMap>$(MSBuildProjectDirectory)=/slate</PathMap>
     <ApplicationIcon>icono.ico</ApplicationIcon>
     <SatelliteResourceLanguages>es</SatelliteResourceLanguages>
   </PropertyGroup>
