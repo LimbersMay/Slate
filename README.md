@@ -1,49 +1,142 @@
-# Slate
+<p align="center"><img src="icono.svg" alt="" width="96"></p>
 
-App de Windows para grabar la pantalla de una tableta o un teléfono Android con un botón. Por dentro usa
-[scrcpy](https://github.com/Genymobile/scrcpy); la app encuentra el equipo, lo conecta, pone nombre al video y lo
-cierra bien al terminar.
+<h1 align="center">Slate</h1>
 
-## Uso
+<p align="center">
+  Record your Android phone or tablet on your PC with one button.<br>
+  Slate finds the device, connects to it and names the video for you.
+</p>
 
-1. En el equipo, activa **Depuración inalámbrica** (o conéctalo por cable). Debe usar el mismo wifi que la PC.
-2. Abre **Slate** y espera a que diga que está conectado.
-3. Pulsa el bloque coral para grabar y otra vez para detener.
+<p align="center"><b>English</b> · <a href="README.es.md">Español</a></p>
 
-La primera vez hay que emparejarlo: elígelo en la lista y, en su Depuración inalámbrica, toca «Vincular dispositivo con
-código de sincronización» y escribe el código en la app; al sexto dígito se empareja solo. Para pasar a otro, usa **Cambiar**. Se graba uno
-cada vez.
+<p align="center">
+  <a href="https://github.com/LimbersMay/Slate/releases/latest"><img src="https://img.shields.io/github/v/release/LimbersMay/Slate?style=flat-square" alt="Release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/LimbersMay/Slate?style=flat-square" alt="License"></a>
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-blue?style=flat-square" alt="Windows 10 | 11">
+  <img src="https://img.shields.io/badge/.NET-10-512BD4?style=flat-square" alt=".NET 10">
+</p>
 
-La lista muestra los conectados, los que hay en el wifi y los ya conocidos. Con la pantalla apagada no se anuncian, así
-que salen como no disponibles.
-Slate solo se conecta por su cuenta a los ya emparejados con esta PC; con **Olvidar** deja de hacerlo hasta que se elijan
-en la lista. El permiso de la PC lo guarda el dispositivo: para quitarlo del todo, elimínala allí, en
-Depuración inalámbrica.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/slate-en-dark.png">
+    <img src="docs/images/slate-en-light.png" alt="Slate in three steps: ready to record, recording, and pairing a new device" width="900">
+  </picture>
+</p>
 
-Los videos nunca se sobrescriben. Sin nombre escrito, llevan el de la app que más tiempo estuvo abierta y la fecha
-(`YouTube 2026-12-30 23-45.mkv`); con nombre, van numerados (`yango_01.mkv`).
+## Features
 
-### Opciones
+- **One button.** Press the coral block to record, press it again to stop.
+- **Connects on its own.** Devices you have already paired are found over Wi-Fi, even when their port changes. USB works too.
+- **Names that make sense.** Each video is named after the app you recorded and the date: `YouTube 2026-12-30 23-45.mkv`. Nothing is ever overwritten.
+- **Sound your way.** Record it and keep hearing it on the device, record it on the PC only, or leave it out.
+- **Several devices.** Switch between phones and tablets from one list. One is recorded at a time.
+- **English and Spanish**, with light and dark themes that follow Windows.
 
-- **Sonido:** duplicado, que se graba y se sigue oyendo en el equipo (Android 13); solo en la PC, que lo deja en silencio
-  (Android 11); o sin sonido.
-- **Calidad:** 16, 8 o 4 Mb/s. **Fluidez:** hasta 60 o 30 fps. **Resolución:** 1920 o la original.
-- **Formato:** MKV, que conserva lo grabado si la PC se apaga, o MP4, más fácil de editar.
-- **Toques:** muestra en el video dónde se toca la pantalla.
+## Requirements
 
-El video se graba en H.265, así que el equipo tiene que admitirlo.
+- Windows 10 or 11, 64-bit.
+- [scrcpy](https://github.com/Genymobile/scrcpy), which does the actual recording.
+- An Android device that can encode H.265. Pairing over Wi-Fi needs Android 11 or later; older devices can use a USB cable.
 
-## Instalar o actualizar
+| Android version | Sound |
+| --- | --- |
+| 13 or later | Recorded, and you can keep hearing it on the device |
+| 11 and 12 | Recorded, but the device stays silent |
+| 10 or earlier | Not available |
 
-Requiere el SDK de .NET 10 y scrcpy (`winget install Genymobile.scrcpy`).
+## Installation
 
-    pwsh .\instalar.ps1
+1. Install scrcpy from a terminal:
 
-## Código
+   ```sh
+   winget install Genymobile.scrcpy
+   ```
 
-- `Adb.cs`: busca scrcpy y adb, encuentra los equipos en la red, los conecta y los empareja.
-- `Grabador.cs`: lanza scrcpy sin ventana y lo detiene con Ctrl+C.
-- `Ajustes.cs`: preferencias (`%APPDATA%\Slate\ajustes.json`) y nombre del siguiente video.
-- `MainWindow.xaml` y `.cs`: la ventana.
-- `Estilos.xaml` y `Tema.cs`: el aspecto de los controles y los colores, claros u oscuros según Windows.
-- `docs/design`: las rondas de propuestas de icono e interfaz.
+2. Download `Slate-<version>-win-x64.exe` from the [latest release](https://github.com/LimbersMay/Slate/releases/latest) and open it. There is nothing else to install.
+
+The executable is not signed, so Windows SmartScreen may warn you the first time. To check your download, compare its hash with `SHA256SUMS.txt` from the same release:
+
+```powershell
+Get-FileHash .\Slate-1.0.0-win-x64.exe
+```
+
+## Usage
+
+### Connect a device for the first time
+
+1. On the device, turn on [Developer options](https://developer.android.com/studio/debug/dev-options) and then **Wireless debugging**. It must be on the same Wi-Fi network as the PC.
+2. Open Slate and choose your device from the list.
+3. On the device, tap **Pair device with pairing code** and type the six digits into Slate.
+
+You only do this once per device. With a cable, turn on **USB debugging**, plug the device in and accept the prompt.
+
+### Record
+
+Press **Record** and use your device as usual. Press the block again to stop: Slate finishes the file and offers to play it or open its folder. If you close the app while recording, the video is saved first.
+
+### Options
+
+| Option | Values |
+| --- | --- |
+| Sound | PC and device, PC only, no sound |
+| Quality | High (16 Mb/s), medium (8 Mb/s), low (4 Mb/s) |
+| Frame rate | Up to 60 or 30 fps |
+| Resolution | 1920 px on the longest side, or the original |
+| Name | Automatic, or your own with a number: `demo_01`, `demo_02`… |
+| Format | MKV, which survives a power cut, or MP4, which is easier to edit |
+| Folder | `Videos\Slate` by default |
+| Show touches | Marks where you touch the screen |
+| Language | English or Spanish. The first time, it follows Windows |
+
+## Troubleshooting
+
+| Problem | What to do |
+| --- | --- |
+| The device is not listed | Turn its screen on and check that Wireless debugging is on and both are on the same network. You can also enter its IP and port |
+| It asks for a code again | The device no longer recognizes this PC. Pair it again |
+| The video has no sound | Some apps block audio capture. On Android 11, unlock the screen before recording |
+| Recording gets cut off | The Wi-Fi signal may be weak. Lower the quality or use a cable. What was recorded in MKV is kept |
+
+## Privacy and security
+
+- Everything stays between your device and your PC. Slate has no accounts, no telemetry and no servers.
+- It only connects on its own to devices already paired with this PC, never to others it finds on the network.
+- **Forget** stops Slate from connecting to a device. To revoke the PC's access completely, remove it on the device, under Wireless debugging.
+- On public networks, turn Wireless debugging off when you are not recording.
+
+## Building from source
+
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) and PowerShell 7.
+
+```sh
+git clone https://github.com/LimbersMay/Slate.git
+cd Slate
+dotnet run
+```
+
+| Script | What it does |
+| --- | --- |
+| `instalar.ps1` | Builds Slate, installs it for your user and creates the shortcuts |
+| `publicar.ps1` | Builds the single-file executable for a release in `dist/` |
+
+The code is written in Spanish:
+
+| Path | Contents |
+| --- | --- |
+| `MainWindow.xaml` and `.cs` | The window |
+| `Adb.cs` | Finds, connects and pairs devices through adb |
+| `Grabador.cs` | Runs scrcpy without a window and stops it cleanly |
+| `Ajustes.cs` | Preferences (`%APPDATA%\Slate\ajustes.json`) and file names |
+| `Textos.cs`, `TextosEn.xaml`, `TextosEs.xaml` | Interface texts, one file per language |
+| `Tema.cs` and `Estilos.xaml` | Colors and controls |
+| `docs/design/` | Design rounds for the icon and the interface |
+
+## Contributing
+
+Bug reports and ideas are welcome in [Issues](https://github.com/LimbersMay/Slate/issues). Include your Windows and Android versions and the message Slate showed. Changes are listed in the [changelog](CHANGELOG.md) (in Spanish).
+
+## License
+
+[MIT](LICENSE) © Limbers May
+
+Slate relies on [scrcpy](https://github.com/Genymobile/scrcpy) by Genymobile, distributed separately under the Apache 2.0 license. Slate is an independent project and is not affiliated with Genymobile.
