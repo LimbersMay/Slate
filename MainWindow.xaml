@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Slate" Icon="icono.ico"
-        Width="460" SizeToContent="Height" ResizeMode="CanMinimize"
+        SizeToContent="WidthAndHeight" ResizeMode="CanMinimize"
         WindowStartupLocation="CenterScreen">
     <Window.Resources>
         <Style x:Key="Foco">
@@ -66,7 +66,7 @@
         </Style>
 
         <Style x:Key="Opcion" TargetType="RadioButton">
-            <Setter Property="GroupName" Value="Calidad" />
+            <EventSetter Event="Checked" Handler="Opcion_Checked" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="FocusVisualStyle" Value="{StaticResource Foco}" />
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
@@ -119,18 +119,49 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <!-- Tarjeta que abre y cierra el panel de opciones -->
+        <Style x:Key="Tarjeta" TargetType="ToggleButton">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource Foco}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Fondo" CornerRadius="8" Padding="16,12" Background="#1F808080">
+                            <DockPanel>
+                                <Path x:Name="Flecha" DockPanel.Dock="Right" VerticalAlignment="Center" Data="M0,0 L5,5 L0,10"
+                                      Stroke="{TemplateBinding Foreground}" StrokeThickness="1.5" RenderTransformOrigin="0.5,0.5" />
+                                <ContentPresenter VerticalAlignment="Center" />
+                            </DockPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Fondo" Property="Background" Value="#33808080" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Flecha" Property="RenderTransform">
+                                    <Setter.Value><RotateTransform Angle="180" /></Setter.Value>
+                                </Setter>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-    <StackPanel Margin="24,12,24,24">
-        <!-- La tableta: su pantalla cuenta qué pasa y lleva el botón -->
+    <StackPanel Orientation="Horizontal">
+    <StackPanel Width="396" Margin="24,12,24,24">
+        <!-- El equipo: su pantalla cuenta qué pasa y lleva el botón -->
         <Border x:Name="Marco" CornerRadius="26" Background="#0C0D10" BorderBrush="#50535C" BorderThickness="2" Padding="12">
             <Border CornerRadius="15" Background="#1B1D23" MinHeight="248" Padding="24,18">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" HorizontalAlignment="Center">
                         <Ellipse x:Name="Punto" Width="10" Height="10" Fill="#9A9CA5" VerticalAlignment="Center" />
                         <TextBlock x:Name="Estado" Margin="9,0,0,0" FontSize="16" FontWeight="SemiBold" Foreground="White"
-                                   Text="Buscando la tableta…" AutomationProperties.LiveSetting="Polite" />
+                                   Text="Buscando tu equipo…" AutomationProperties.LiveSetting="Polite" />
                     </StackPanel>
                     <StackPanel VerticalAlignment="Center" Margin="0,14,0,0">
                         <TextBlock x:Name="Contador" FontSize="36" FontWeight="SemiBold" Foreground="White"
@@ -147,9 +178,11 @@
         </Border>
 
         <ComboBox x:Name="Dispositivos" Margin="0,16,0,0" HorizontalAlignment="Stretch" Visibility="Collapsed"
-                  AutomationProperties.Name="Dispositivo que se graba" />
+                  SelectionChanged="Dispositivos_SelectionChanged" AutomationProperties.Name="Equipo que se graba" />
+        <Button x:Name="BotonAnadir" Margin="0,12,0,0" HorizontalAlignment="Center" Content="Añadir equipo" Visibility="Collapsed" Click="Anadir_Click" />
 
-        <StackPanel x:Name="PanelConexion" Margin="0,20,0,0" Visibility="Collapsed">
+        <StackPanel x:Name="PanelConexion" Margin="0,16,0,0" Visibility="Collapsed">
+            <TextBlock x:Name="TextoAnadir" TextWrapping="Wrap" Margin="0,0,0,14" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite" />
             <StackPanel x:Name="PanelCodigo" Visibility="Collapsed" Margin="0,0,0,14">
                 <TextBlock Style="{StaticResource Etiqueta}" Text="Código de 6 dígitos" />
                 <DockPanel>
@@ -158,10 +191,8 @@
                     <TextBox x:Name="Codigo" MaxLength="7" FontSize="18" AutomationProperties.Name="Código de 6 dígitos" />
                 </DockPanel>
             </StackPanel>
-            <Expander Header="¿No aparece? Escribe su dirección">
+            <Expander Header="Escribir IP y puerto">
                 <StackPanel Margin="0,4,0,0">
-                    <TextBlock Style="{StaticResource Suave}" Margin="0,0,0,8"
-                               Text="Es la IP y el puerto que salen en Depuración inalámbrica." />
                     <DockPanel>
                         <Button x:Name="BotonConectar" DockPanel.Dock="Right" Margin="8,0,0,0" Content="Conectar" Click="Conectar_Click" />
                         <TextBox x:Name="Direccion" AutomationProperties.Name="IP y puerto" />
@@ -182,43 +213,91 @@
         </Border>
 
         <StackPanel x:Name="PanelAjustes" Margin="0,20,0,0" Visibility="Collapsed">
-            <TextBlock Style="{StaticResource Etiqueta}" Text="Nombre del video (opcional)" />
-            <TextBox x:Name="Nombre" TextChanged="Nombre_TextChanged" AutomationProperties.Name="Nombre del video" />
+            <TextBlock Style="{StaticResource Etiqueta}" Text="Nombre" />
+            <Grid>
+                <TextBox x:Name="Nombre" TextChanged="Nombre_TextChanged" AutomationProperties.Name="Nombre del video"
+                         ToolTip="Vacío, usa la app que grabes y la fecha" />
+                <TextBlock x:Name="NombreVacio" Text="Automático" Style="{StaticResource Suave}" Margin="13,0" VerticalAlignment="Center"
+                           IsHitTestVisible="False" />
+            </Grid>
             <TextBlock x:Name="Proximo" Style="{StaticResource Suave}" Margin="0,6,0,0" />
 
-            <Expander x:Name="Opciones" Margin="0,16,0,0">
-            <Expander.Header>
+            <ToggleButton x:Name="Opciones" Style="{StaticResource Tarjeta}" Margin="0,16,0,0" Checked="Opciones_Cambio" Unchecked="Opciones_Cambio"
+                          AutomationProperties.Name="Opciones">
                 <StackPanel>
                     <TextBlock Text="Opciones" FontWeight="SemiBold" />
                     <TextBlock x:Name="Resumen" Style="{StaticResource Suave}" Margin="0,2,0,0" />
                 </StackPanel>
-            </Expander.Header>
-            <StackPanel>
-            <TextBlock Style="{StaticResource Etiqueta}" Text="Calidad" />
-            <Border CornerRadius="10" Background="#1F808080" Padding="3">
-                <UniformGrid x:Name="Calidad" Rows="1">
-                    <RadioButton Style="{StaticResource Opcion}" Tag="16" Content="Alta" Checked="Calidad_Checked" />
-                    <RadioButton Style="{StaticResource Opcion}" Tag="8" Content="Media" Checked="Calidad_Checked" />
-                    <RadioButton Style="{StaticResource Opcion}" Tag="4" Content="Ligera" Checked="Calidad_Checked" />
-                </UniformGrid>
-            </Border>
-            <TextBlock x:Name="TextoCalidad" Style="{StaticResource Suave}" Margin="0,6,0,0" />
+            </ToggleButton>
+        </StackPanel>
+    </StackPanel>
 
-            <CheckBox x:Name="Sonido" Style="{StaticResource Interruptor}" Margin="0,20,0,0" Click="Sonido_Click"
-                      AutomationProperties.Name="Grabar el sonido">
-                <TextBlock Text="Grabar el sonido" FontWeight="SemiBold" />
-            </CheckBox>
+        <!-- Opciones, al lado para no alargar la ventana -->
+        <StackPanel x:Name="PanelOpciones" Width="360" Margin="4,12,24,24" Visibility="Collapsed">
+                <TextBlock Style="{StaticResource Etiqueta}" Text="Sonido" />
+                <Border CornerRadius="10" Background="#1F808080" Padding="3">
+                    <UniformGrid x:Name="GrupoSonido" Rows="1">
+                        <RadioButton Style="{StaticResource Opcion}" GroupName="Sonido" Tag="GrabarYOir" Content="Duplicado" ToolTip="Se graba y lo sigues oyendo en el equipo" />
+                        <RadioButton Style="{StaticResource Opcion}" GroupName="Sonido" Tag="SoloGrabar" Content="Solo PC" ToolTip="Se graba y el equipo queda en silencio" />
+                        <RadioButton Style="{StaticResource Opcion}" GroupName="Sonido" Tag="SinSonido" Content="Sin sonido" ToolTip="Solo se graba la imagen" />
+                    </UniformGrid>
+                </Border>
+                <TextBlock x:Name="TextoSonido" Style="{StaticResource Suave}" Margin="0,6,0,0" />
 
-            <DockPanel Margin="0,20,0,0">
-                <Button DockPanel.Dock="Right" Margin="12,0,0,0" VerticalAlignment="Center" Content="Cambiar"
-                        Click="Cambiar_Click" AutomationProperties.Name="Cambiar la carpeta" />
-                <StackPanel>
-                    <TextBlock Text="Carpeta" FontWeight="SemiBold" Margin="0,0,0,2" />
-                    <TextBlock x:Name="Carpeta" Style="{StaticResource Suave}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
-                </StackPanel>
-            </DockPanel>
-            </StackPanel>
-            </Expander>
+                <TextBlock Style="{StaticResource Etiqueta}" Margin="0,18,0,8" Text="Calidad" />
+                <Border CornerRadius="10" Background="#1F808080" Padding="3">
+                    <UniformGrid x:Name="GrupoCalidad" Rows="1">
+                        <RadioButton Style="{StaticResource Opcion}" GroupName="Calidad" Tag="16" Content="Alta" />
+                        <RadioButton Style="{StaticResource Opcion}" GroupName="Calidad" Tag="8" Content="Media" />
+                        <RadioButton Style="{StaticResource Opcion}" GroupName="Calidad" Tag="4" Content="Ligera" />
+                    </UniformGrid>
+                </Border>
+                <TextBlock x:Name="TextoCalidad" Style="{StaticResource Suave}" Margin="0,6,0,0" />
+
+                <Grid Margin="0,18,0,0">
+                    <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="16" /><ColumnDefinition /></Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Etiqueta}" Text="Fluidez" />
+                        <Border CornerRadius="10" Background="#1F808080" Padding="3">
+                    <UniformGrid x:Name="GrupoFps" Rows="1">
+                        <RadioButton Style="{StaticResource Opcion}" GroupName="Fps" Tag="60" Content="60 fps" />
+                        <RadioButton Style="{StaticResource Opcion}" GroupName="Fps" Tag="30" Content="30 fps" ToolTip="Exige menos al equipo y al wifi" />
+                    </UniformGrid>
+                </Border>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Style="{StaticResource Etiqueta}" Text="Resolución" />
+                        <Border CornerRadius="10" Background="#1F808080" Padding="3">
+                    <UniformGrid x:Name="GrupoResolucion" Rows="1">
+                        <RadioButton Style="{StaticResource Opcion}" GroupName="Resolucion" Tag="1920" Content="1920" />
+                        <RadioButton Style="{StaticResource Opcion}" GroupName="Resolucion" Tag="0" Content="Original" ToolTip="Todo el detalle de la pantalla. Exige más" />
+                    </UniformGrid>
+                </Border>
+                    </StackPanel>
+                </Grid>
+
+                <TextBlock Style="{StaticResource Etiqueta}" Margin="0,18,0,8" Text="Formato" />
+                <Border CornerRadius="10" Background="#1F808080" Padding="3">
+                    <UniformGrid x:Name="GrupoFormato" Rows="1">
+                        <RadioButton Style="{StaticResource Opcion}" GroupName="Formato" Tag="mkv" Content="MKV" ToolTip="Conserva lo grabado aunque la PC se apague" />
+                        <RadioButton Style="{StaticResource Opcion}" GroupName="Formato" Tag="mp4" Content="MP4" ToolTip="Más fácil de editar" />
+                    </UniformGrid>
+                </Border>
+                <TextBlock x:Name="TextoFormato" Style="{StaticResource Suave}" Margin="0,6,0,0" />
+
+                <CheckBox x:Name="Toques" Style="{StaticResource Interruptor}" Margin="0,18,0,0" Checked="Toques_Cambio" Unchecked="Toques_Cambio"
+                          ToolTip="Marca en el video dónde tocas la pantalla" AutomationProperties.Name="Mostrar toques">
+                    <TextBlock Text="Mostrar toques" FontWeight="SemiBold" />
+                </CheckBox>
+
+                <DockPanel Margin="0,18,0,0">
+                    <Button DockPanel.Dock="Right" Margin="12,0,0,0" VerticalAlignment="Center" Content="Cambiar"
+                            Click="Cambiar_Click" AutomationProperties.Name="Cambiar la carpeta" />
+                    <StackPanel>
+                        <TextBlock Text="Carpeta" FontWeight="SemiBold" Margin="0,0,0,2" />
+                        <TextBlock x:Name="Carpeta" Style="{StaticResource Suave}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </DockPanel>
         </StackPanel>
     </StackPanel>
     </ScrollViewer>

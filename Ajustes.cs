@@ -1,8 +1,12 @@
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
 namespace Slate;
+
+[JsonConverter(typeof(JsonStringEnumConverter<ModoSonido>))]
+public enum ModoSonido { GrabarYOir, SoloGrabar, SinSonido }
 
 /// <summary>Lo que la app recuerda entre una vez y otra.</summary>
 public sealed class Ajustes
@@ -10,10 +14,20 @@ public sealed class Ajustes
     /// <summary>Vacío: el nombre se pone solo, con la app grabada y la fecha.</summary>
     public string Nombre { get; set; } = "";
     public string Carpeta { get; set; } =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "Tableta");
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "Slate");
     public int Megabits { get; set; } = 16;
-    public bool Sonido { get; set; } = true;
-    /// <summary>Nombres de apps ya consultados (paquete → nombre); preguntarlos a la tableta tarda unos segundos.</summary>
+    public int Fps { get; set; } = 60;
+    /// <summary>Lado mayor del video en píxeles; 0 es la resolución original.</summary>
+    public int Resolucion { get; set; } = 1920;
+    public string Formato { get; set; } = "mkv";
+    public bool Toques { get; set; }
+    public ModoSonido Audio { get; set; } = ModoSonido.GrabarYOir;
+    /// <summary>El equipo elegido por última vez, para volver a proponerlo.</summary>
+    public string? UltimoEquipo { get; set; }
+    /// <summary>Así se guardaba el sonido antes de haber tres modos. Solo se lee.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Sonido { get; set; }
+    /// <summary>Nombres de apps ya consultados (paquete → nombre); preguntarlos al equipo tarda unos segundos.</summary>
     public Dictionary<string, string> Apps { get; set; } = [];
 
     private static readonly string Archivo = Path.Combine(
@@ -21,7 +35,14 @@ public sealed class Ajustes
 
     public static Ajustes Cargar()
     {
-        try { return JsonSerializer.Deserialize<Ajustes>(File.ReadAllText(Archivo)) ?? new(); }
+        try
+        {
+            var a = JsonSerializer.Deserialize<Ajustes>(File.ReadAllText(Archivo)) ?? new();
+            if (a.Sonido == false) a.Audio = ModoSonido.SinSonido;
+            a.Sonido = null;
+            if (a.Formato != "mp4") a.Formato = "mkv";
+            return a;
+        }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return new(); }
     }
 
@@ -38,15 +59,16 @@ public sealed class Ajustes
     private static string Limpiar(string nombre) =>
         string.Concat(nombre.Split(Path.GetInvalidFileNameChars())).Trim(' ', '.');
 
+    [JsonIgnore]
     public bool NombreAutomatico => Limpiar(Nombre).Length == 0;
 
-    /// <summary>«YouTube 2026-12-30 23-45.mkv», o con « (2)» si ya existe. Sin app conocida, usa «Tableta».</summary>
-    public string ArchivoAutomatico(string? app, DateTime inicio)
+    /// <summary>«YouTube 2026-12-30 23-45.mkv», o con « (2)» si ya existe.</summary>
+    public string ArchivoAutomatico(string appOEquipo, DateTime inicio)
     {
-        var nombre = Limpiar(app ?? "");
-        var texto = $"{(nombre.Length > 0 ? nombre : "Tableta")} {inicio:yyyy-MM-dd HH-mm}";
-        var ruta = Path.Combine(Carpeta, texto + ".mkv");
-        for (var n = 2; File.Exists(ruta); n++) ruta = Path.Combine(Carpeta, $"{texto} ({n}).mkv");
+        var nombre = Limpiar(appOEquipo);
+        var texto = $"{(nombre.Length > 0 ? nombre : "Grabación")} {inicio:yyyy-MM-dd HH-mm}";
+        var ruta = Path.Combine(Carpeta, $"{texto}.{Formato}");
+        for (var n = 2; File.Exists(ruta); n++) ruta = Path.Combine(Carpeta, $"{texto} ({n}).{Formato}");
         return ruta;
     }
 
@@ -55,13 +77,13 @@ public sealed class Ajustes
     {
         var nombre = Limpiar(Nombre);
 
-        var patron = new Regex($@"^{Regex.Escape(nombre)}_(\d{{1,6}})\.mkv$", RegexOptions.IgnoreCase);
+        var patron = new Regex($@"^{Regex.Escape(nombre)}_(\d{{1,6}})\.(mkv|mp4)$", RegexOptions.IgnoreCase);
         var ultimo = 0;
         if (Directory.Exists(Carpeta))
-            foreach (var ruta in Directory.EnumerateFiles(Carpeta, "*.mkv"))
+            foreach (var ruta in Directory.EnumerateFiles(Carpeta))
                 if (patron.Match(Path.GetFileName(ruta)) is { Success: true } m)
                     ultimo = Math.Max(ultimo, int.Parse(m.Groups[1].Value));
 
-        return Path.Combine(Carpeta, $"{nombre}_{ultimo + 1:00}.mkv");
+        return Path.Combine(Carpeta, $"{nombre}_{ultimo + 1:00}.{Formato}");
     }
 }

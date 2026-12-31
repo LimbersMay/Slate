@@ -4,19 +4,26 @@ using System.Text.RegularExpressions;
 
 namespace Slate;
 
-public sealed record Dispositivo(string Serie, string Id, string Nombre)
+public sealed record Dispositivo(string Serie, string Id, string Nombre, int Sdk)
 {
     public override string ToString() => Nombre;
+
+    /// <summary>Lo más parecido a lo pedido que permite su Android: capturar el sonido pide el 11, y seguir oyéndolo, el 13.</summary>
+    public ModoSonido Admite(ModoSonido pedido) =>
+        Sdk < 30 ? ModoSonido.SinSonido
+        : Sdk < 33 && pedido == ModoSonido.GrabarYOir ? ModoSonido.SoloGrabar
+        : pedido;
 }
 
-public sealed record Servicio(string Tipo, string Direccion);
+public sealed record Servicio(string Nombre, string Tipo, string Direccion);
 
-/// <summary>Encuentra scrcpy y habla con adb, que es quien se conecta a la tableta.</summary>
+/// <summary>Encuentra scrcpy y habla con adb, que es quien se conecta a los equipos.</summary>
 public sealed class Adb
 {
     public string Scrcpy { get; }
     public string Ruta { get; }
     private readonly Dictionary<string, Dispositivo> _conocidos = [];
+    private List<string> _enLinea = [];
 
     private Adb(string scrcpy, string adb) => (Scrcpy, Ruta) = (scrcpy, adb);
 
@@ -77,20 +84,22 @@ public sealed class Adb
     private static IEnumerable<string[]> Columnas(string texto) =>
         texto.Split('\n').Select(l => l.TrimEnd('\r').Split('\t', StringSplitOptions.TrimEntries));
 
-    /// <summary>Dispositivos listos, sin repetir (adb lista dos veces la misma tableta), y si hay alguno sin autorizar.</summary>
+    /// <summary>Dispositivos listos, sin repetir (adb puede listar dos veces el mismo), y si hay alguno sin autorizar.</summary>
     public async Task<(List<Dispositivo> Listos, bool SinPermiso)> Listar()
     {
         var filas = Columnas(await Ejecutar(8000, "devices")).Where(c => c.Length == 2).ToList();
         var listos = new List<Dispositivo>();
-        foreach (var serie in filas.Where(f => f[1] == "device").Select(f => f[0]))
+        _enLinea = filas.Where(f => f[1] == "device").Select(f => f[0]).ToList();
+        foreach (var serie in _enLinea)
         {
             if (!_conocidos.TryGetValue(serie, out var d))
             {
                 var datos = (await Ejecutar(8000, "-s", serie, "shell",
-                    "getprop ro.serialno; getprop ro.product.marketname; getprop ro.product.model"))
+                    "getprop ro.serialno; getprop ro.product.marketname; getprop ro.product.model; getprop ro.build.version.sdk"))
                     .Split('\n').Select(l => l.Trim()).ToArray();
-                if (datos.Length < 3 || datos[0].Length == 0) continue;
-                d = _conocidos[serie] = new Dispositivo(serie, datos[0], datos[1].Length > 0 ? datos[1] : datos[2]);
+                if (datos.Length < 4 || datos[0].Length == 0) continue;
+                d = _conocidos[serie] = new Dispositivo(serie, datos[0], datos[1].Length > 0 ? datos[1] : datos[2],
+                    int.TryParse(datos[3], out var sdk) ? sdk : int.MaxValue);
             }
             listos.Add(d);
         }
@@ -101,7 +110,7 @@ public sealed class Adb
                 filas.Any(f => f[1] == "unauthorized"));
     }
 
-    /// <summary>Paquete de la app abierta ahora en la tableta, o null si está en la pantalla de inicio.</summary>
+    /// <summary>Paquete de la app abierta ahora en el equipo, o null si está en la pantalla de inicio.</summary>
     public async Task<string?> AppAbierta(Dispositivo d)
     {
         var texto = await Ejecutar(8000, "-s", d.Serie, "shell",
@@ -124,9 +133,11 @@ public sealed class Adb
         return nombres;
     }
 
+    /// <summary>Equipos que se anuncian en la red y todavía no están conectados.</summary>
     public async Task<List<Servicio>> Anunciados() =>
         Columnas(await Ejecutar(8000, "mdns", "services"))
-            .Where(c => c.Length == 3).Select(c => new Servicio(c[1], c[2])).ToList();
+            .Where(c => c.Length == 3).Select(c => new Servicio(c[0], c[1], c[2]))
+            .Where(s => !_enLinea.Any(e => e == s.Direccion || e.StartsWith(s.Nombre + "._adb"))).ToList();
 
     public async Task<bool> Conectar(string direccion) =>
         (await Ejecutar(12000, "connect", direccion)).Contains("connected to", StringComparison.OrdinalIgnoreCase);

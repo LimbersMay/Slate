@@ -14,17 +14,24 @@ public sealed class Grabador
     public bool DetenidaPorUsuario { get; private set; }
     public Task Fin { get; }
 
-    public Grabador(Adb adb, Dispositivo d, string archivo, int megabits, bool sonido)
+    public Grabador(Adb adb, Dispositivo d, string archivo, Ajustes a)
     {
         Archivo = archivo;
         Directory.CreateDirectory(Path.GetDirectoryName(archivo)!);
 
         List<string> args =
         [
-            "-s", d.Serie, "--video-codec=h265", "--max-size=1920", "--max-fps=60",
-            $"--video-bit-rate={megabits}M", "--no-playback", "--no-window", $"--record={archivo}",
+            "-s", d.Serie, "--video-codec=h265", $"--max-fps={a.Fps}", $"--video-bit-rate={a.Megabits}M",
+            "--no-playback", "--no-window", $"--record={archivo}",
         ];
-        args.AddRange(sonido ? ["--audio-codec=aac", "--audio-dup"] : ["--no-audio"]);
+        if (a.Resolucion > 0) args.Add($"--max-size={a.Resolucion}");
+        if (a.Toques) args.Add("--show-touches");
+        args.AddRange(d.Admite(a.Audio) switch
+        {
+            ModoSonido.GrabarYOir => ["--audio-codec=aac", "--audio-dup"],
+            ModoSonido.SoloGrabar => ["--audio-codec=aac"],
+            _ => (string[])["--no-audio"],
+        });
 
         var info = new ProcessStartInfo(adb.Scrcpy, args)
         {
@@ -35,6 +42,8 @@ public sealed class Grabador
         _p = new Process { StartInfo = info };
         _p.OutputDataReceived += (_, e) => Anotar(e.Data);
         _p.ErrorDataReceived += (_, e) => Anotar(e.Data);
+        // scrcpy hereda de esta app si atiende o no Ctrl+C; sin él, no se podría detener bien.
+        SetConsoleCtrlHandler(0, false);
         _p.Start();
         Trabajo.Incluir(_p);
         _p.BeginOutputReadLine();
