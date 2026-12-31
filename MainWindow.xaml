@@ -161,7 +161,7 @@
                     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" HorizontalAlignment="Center">
                         <Ellipse x:Name="Punto" Width="10" Height="10" Fill="#9A9CA5" VerticalAlignment="Center" />
                         <TextBlock x:Name="Estado" Margin="9,0,0,0" FontSize="16" FontWeight="SemiBold" Foreground="White"
-                                   Text="Buscando tu equipo…" AutomationProperties.LiveSetting="Polite" />
+                                   Text="Buscando tu dispositivo…" AutomationProperties.LiveSetting="Polite" />
                     </StackPanel>
                     <StackPanel VerticalAlignment="Center" Margin="0,14,0,0">
                         <TextBlock x:Name="Contador" FontSize="36" FontWeight="SemiBold" Foreground="White"
@@ -178,8 +178,8 @@
         </Border>
 
         <ComboBox x:Name="Dispositivos" Margin="0,16,0,0" HorizontalAlignment="Stretch" Visibility="Collapsed"
-                  SelectionChanged="Dispositivos_SelectionChanged" AutomationProperties.Name="Equipo que se graba" />
-        <Button x:Name="BotonAnadir" Margin="0,12,0,0" HorizontalAlignment="Center" Content="Añadir equipo" Visibility="Collapsed" Click="Anadir_Click" />
+                  SelectionChanged="Dispositivos_SelectionChanged" AutomationProperties.Name="Dispositivo que se graba" />
+        <Button x:Name="BotonAnadir" Margin="0,12,0,0" HorizontalAlignment="Center" Content="Añadir dispositivo" Visibility="Collapsed" Click="Anadir_Click" />
 
         <StackPanel x:Name="PanelConexion" Margin="0,16,0,0" Visibility="Collapsed">
             <TextBlock x:Name="TextoAnadir" TextWrapping="Wrap" Margin="0,0,0,14" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite" />
@@ -237,9 +237,9 @@
                 <TextBlock Style="{StaticResource Etiqueta}" Text="Sonido" />
                 <Border CornerRadius="10" Background="#1F808080" Padding="3">
                     <UniformGrid x:Name="GrupoSonido" Rows="1">
-                        <RadioButton Style="{StaticResource Opcion}" GroupName="Sonido" Tag="GrabarYOir" Content="Duplicado" ToolTip="Se graba y lo sigues oyendo en el equipo" />
-                        <RadioButton Style="{StaticResource Opcion}" GroupName="Sonido" Tag="SoloGrabar" Content="Solo PC" ToolTip="Se graba y el equipo queda en silencio" />
-                        <RadioButton Style="{StaticResource Opcion}" GroupName="Sonido" Tag="SinSonido" Content="Sin sonido" ToolTip="Solo se graba la imagen" />
+                        <RadioButton Style="{StaticResource Opcion}" GroupName="Sonido" Tag="GrabarYOir" Content="Duplicado" />
+                        <RadioButton Style="{StaticResource Opcion}" GroupName="Sonido" Tag="SoloGrabar" Content="Solo en la PC" />
+                        <RadioButton Style="{StaticResource Opcion}" GroupName="Sonido" Tag="SinSonido" Content="Sin sonido" />
                     </UniformGrid>
                 </Border>
                 <TextBlock x:Name="TextoSonido" Style="{StaticResource Suave}" Margin="0,6,0,0" />
@@ -261,7 +261,7 @@
                         <Border CornerRadius="10" Background="#1F808080" Padding="3">
                     <UniformGrid x:Name="GrupoFps" Rows="1">
                         <RadioButton Style="{StaticResource Opcion}" GroupName="Fps" Tag="60" Content="60 fps" />
-                        <RadioButton Style="{StaticResource Opcion}" GroupName="Fps" Tag="30" Content="30 fps" ToolTip="Exige menos al equipo y al wifi" />
+                        <RadioButton Style="{StaticResource Opcion}" GroupName="Fps" Tag="30" Content="30 fps" ToolTip="Exige menos al dispositivo y al wifi" />
                     </UniformGrid>
                 </Border>
                     </StackPanel>

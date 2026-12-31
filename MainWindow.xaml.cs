@@ -77,7 +77,7 @@ public partial class MainWindow : Window
                 try { await Refrescar(_adb); }
                 catch (Exception e) when (e is Win32Exception or IOException or InvalidOperationException)
                 {
-                    Mostrar(Rojo, "No se puede buscar el equipo", e.Message);
+                    Mostrar(Rojo, "No se puede buscar el dispositivo", e.Message);
                 }
             }
             await Task.Delay(2000);
@@ -132,19 +132,19 @@ public partial class MainWindow : Window
         PanelCodigo.Visibility = Si(_emparejarEn is not null);
         TextoAnadir.Visibility = Si(hay);
         BotonAnadir.Visibility = Si(hay);
-        BotonAnadir.Content = _anadiendo ? "Cancelar" : "Añadir equipo";
+        BotonAnadir.Content = _anadiendo ? "Cancelar" : "Añadir dispositivo";
         MostrarNotas();
 
         var (color, estado, ayuda) =
-            _sinPermiso ? (Ambar, "Falta tu permiso", "Acepta el aviso en el equipo.")
-            : _emparejarEn is not null ? (Ambar, "Listo para emparejar", "Escribe el código que ves en el equipo.")
+            _sinPermiso ? (Ambar, "Falta tu permiso", "Acepta el aviso en el dispositivo.")
+            : _emparejarEn is not null ? (Ambar, "Listo para emparejar", "Escribe el código que ves en el dispositivo.")
             : _visto ? (Ambar, "Encontrado, falta emparejarlo", "En Depuración inalámbrica, toca «Vincular dispositivo con código de sincronización».")
-            : (Gris, "Buscando tu equipo…", "Activa Depuración inalámbrica en el mismo wifi, o conéctalo por cable.");
+            : (Gris, "Buscando tu dispositivo…", "Activa Depuración inalámbrica en el mismo wifi, o conéctalo por cable.");
         if (Actual is { } d)
         {
             TextoAnadir.Text = ayuda;
             Mostrar(Verde, $"{d.Nombre} conectado",
-                _sinPermiso && !_anadiendo ? "Acepta el aviso en el otro equipo." : "");
+                _sinPermiso && !_anadiendo ? "Acepta el aviso en el otro dispositivo." : "");
         }
         else Mostrar(color, estado, ayuda);
     }
@@ -201,7 +201,7 @@ public partial class MainWindow : Window
         await Ocupar(BotonEmparejar, "Emparejando…", async () =>
         {
             if (await _adb.Emparejar(direccion, codigo)) { Codigo.Clear(); PanelResultado.Visibility = Visibility.Collapsed; }
-            else Avisar("No se pudo emparejar. Cierra la ventana del código en el equipo, ábrela otra vez y usa el código nuevo.");
+            else Avisar("No se pudo emparejar. Cierra la ventana del código en el dispositivo, ábrela otra vez y usa el código nuevo.");
         });
     }
 
@@ -284,7 +284,7 @@ public partial class MainWindow : Window
         BotonGrabar.IsEnabled = false; // Lo reactiva la siguiente comprobación si el equipo sigue ahí.
         Contador.Visibility = Visibility.Collapsed;
         Title = "Slate";
-        Mostrar(Gris, "Comprobando el equipo…", "");
+        Mostrar(Gris, "Comprobando el dispositivo…", "");
         MostrarDestino();
         MostrarResultado(g);
     }
@@ -449,7 +449,7 @@ public partial class MainWindow : Window
 
     private void Opciones_Cambio(object sender, RoutedEventArgs e) => Pintar();
 
-    /// <summary>Muestra solo lo que cambia la decisión: el espacio, y lo que el equipo o el formato no permiten.</summary>
+    /// <summary>Muestra solo lo que cambia la decisión: dónde se oye, cuánto ocupa y lo que el equipo o el formato no permiten.</summary>
     private void MostrarNotas()
     {
         static void Nota(TextBlock donde, string texto)
@@ -460,14 +460,20 @@ public partial class MainWindow : Window
 
         var pedido = _ajustes.Audio;
         var real = Actual?.Admite(pedido) ?? pedido;
-        Nota(TextoSonido, real == pedido ? ""
+        Nota(TextoSonido, real == pedido
+            ? pedido switch
+            {
+                ModoSonido.GrabarYOir => "Se graba en la PC y se sigue oyendo en el dispositivo.",
+                ModoSonido.SoloGrabar => "Se graba en la PC y el dispositivo queda en silencio.",
+                _ => "El video no tendrá sonido.",
+            }
             : real == ModoSonido.SinSonido ? $"{Actual!.Nombre} necesita Android 11 para grabar el sonido."
-            : $"{Actual!.Nombre} necesita Android 13 para duplicar: sonará solo en la PC.");
+            : $"{Actual!.Nombre} necesita Android 13 para duplicar: se grabará, pero quedará en silencio.");
         Nota(TextoCalidad, _ajustes.Megabits switch { 16 => "7 GB por hora", 8 => "3,6 GB por hora", _ => "1,8 GB por hora" });
         Nota(TextoFormato, _ajustes.Formato == "mp4" ? "Si la PC se apaga mientras grabas, el video se pierde." : "");
 
         var calidad = _ajustes.Megabits switch { 16 => "Alta", 8 => "Media", _ => "Ligera" };
-        var sonido = real switch { ModoSonido.GrabarYOir => "sonido duplicado", ModoSonido.SoloGrabar => "sonido solo en la PC", _ => "sin sonido" };
+        var sonido = real switch { ModoSonido.GrabarYOir => "sonido duplicado", ModoSonido.SoloGrabar => "dispositivo en silencio", _ => "sin sonido" };
         Resumen.Text = $"{calidad}, {_ajustes.Fps} fps, {sonido}";
     }
 

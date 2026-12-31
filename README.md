@@ -11,7 +11,7 @@ cierra bien al terminar.
 3. Pulsa el botón rojo para grabar y otra vez para detener.
 
 La primera vez que se conecta un equipo pide emparejarlo: en Depuración inalámbrica, toca «Vincular dispositivo con
-código de sincronización» y escribe el código en la app. Con uno ya conectado, usa **Añadir equipo**. Se graba uno
+código de sincronización» y escribe el código en la app. Con uno ya conectado, usa **Añadir dispositivo**. Se graba uno
 cada vez.
 
 Los videos nunca se sobrescriben. Sin nombre escrito, llevan el de la app que más tiempo estuvo abierta y la fecha
@@ -19,7 +19,7 @@ Los videos nunca se sobrescriben. Sin nombre escrito, llevan el de la app que m�
 
 ### Opciones
 
-- **Sonido:** duplicado, que se graba y se sigue oyendo en el equipo (Android 13); solo PC, que lo deja en silencio
+- **Sonido:** duplicado, que se graba y se sigue oyendo en el equipo (Android 13); solo en la PC, que lo deja en silencio
   (Android 11); o sin sonido.
 - **Calidad:** 16, 8 o 4 Mb/s. **Fluidez:** hasta 60 o 30 fps. **Resolución:** 1920 o la original.
 - **Formato:** MKV, que conserva lo grabado si la PC se apaga, o MP4, más fácil de editar.
