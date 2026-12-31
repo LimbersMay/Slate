@@ -13,9 +13,9 @@
             <Border x:Name="Celda" Background="{DynamicResource Celda}" CornerRadius="7" Margin="0,5,0,0" TextElement.Foreground="{DynamicResource Texto}">
                 <DockPanel>
                     <Button DockPanel.Dock="Right" Style="{StaticResource Enlace}" FontSize="13" Margin="8,0,14,0" VerticalAlignment="Center"
-                            Content="Olvidar" Click="Olvidar_Click" Visibility="{Binding SePuedeOlvidar, Converter={StaticResource SiEs}}"
-                            AutomationProperties.Name="{Binding Titulo, StringFormat=Olvidar {0}}"
-                            ToolTip="Slate dejará de conectarse solo a este dispositivo" />
+                            Content="{DynamicResource T.Olvidar}" Click="Olvidar_Click" Visibility="{Binding SePuedeOlvidar, Converter={StaticResource SiEs}}"
+                            AutomationProperties.Name="{Binding LeerOlvidar}"
+                            ToolTip="{DynamicResource T.OlvidarAyuda}" />
                     <Button x:Name="Ir" Style="{StaticResource Superficie}" Padding="14,10,14,11" IsEnabled="{Binding Disponible}" Click="Fila_Click"
                             AutomationProperties.Name="{Binding Descripcion}">
                         <DockPanel>
@@ -59,16 +59,16 @@
             </Grid.RowDefinitions>
 
             <DockPanel Height="32" VerticalAlignment="Top">
-                <Button x:Name="BotonCambiar" DockPanel.Dock="Right" Style="{StaticResource Mini}" Content="Cambiar" Visibility="Collapsed"
-                        Click="Cambiar_Dispositivo" AutomationProperties.Name="Cambiar dispositivo" />
-                <Button x:Name="BotonVolver" DockPanel.Dock="Right" Style="{StaticResource Mini}" Content="Volver" Visibility="Collapsed"
+                <Button x:Name="BotonCambiar" DockPanel.Dock="Right" Style="{StaticResource Mini}" Content="{DynamicResource T.Cambiar}" Visibility="Collapsed"
+                        Click="Cambiar_Dispositivo" AutomationProperties.Name="{DynamicResource T.CambiarDispositivo}" />
+                <Button x:Name="BotonVolver" DockPanel.Dock="Right" Style="{StaticResource Mini}" Content="{DynamicResource T.Volver}" Visibility="Collapsed"
                         Click="Cambiar_Dispositivo" />
                 <Ellipse x:Name="Punto" Width="9" Height="9" Margin="0,2,9,0" Fill="{DynamicResource Gris}" VerticalAlignment="Center" />
-                <TextBlock x:Name="Estado" FontWeight="SemiBold" VerticalAlignment="Center" Text="Buscando dispositivos…"
+                <TextBlock x:Name="Estado" FontWeight="SemiBold" VerticalAlignment="Center" Text="{DynamicResource T.Buscando}"
                            TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite" />
             </DockPanel>
             <Button x:Name="BotonGrabar" Grid.Row="1" Style="{StaticResource Bloque}" Visibility="Collapsed" Click="Grabar_Click"
-                    PreviewKeyDown="Grabar_Tecla" PreviewKeyUp="Grabar_Tecla" AutomationProperties.Name="Grabar">
+                    PreviewKeyDown="Grabar_Tecla" PreviewKeyUp="Grabar_Tecla" AutomationProperties.Name="{DynamicResource T.Grabar}">
                 <Grid>
                     <DockPanel VerticalAlignment="Top">
                         <TextBlock x:Name="TextoPeso" DockPanel.Dock="Right" Margin="12,0,0,0" FontWeight="SemiBold" />
@@ -79,7 +79,7 @@
                                    Visibility="Collapsed" />
                     </Viewbox>
                     <TextBlock x:Name="TextoBoton" VerticalAlignment="Bottom" Margin="-2,0,0,-6" FontFamily="{StaticResource LetraGrande}" FontSize="54"
-                               FontWeight="SemiBold" Text="Grabar" />
+                               FontWeight="SemiBold" Text="{DynamicResource T.Grabar}" />
                     <TextBlock x:Name="TextoPulsa" VerticalAlignment="Bottom" FontWeight="SemiBold" Visibility="Collapsed" />
                 </Grid>
             </Button>
@@ -89,26 +89,26 @@
                 <StackPanel>
                     <StackPanel x:Name="PanelVacio" Margin="14,16,14,0">
                         <TextBlock x:Name="TituloVacio" FontFamily="{StaticResource LetraGrande}" FontSize="34" LineHeight="36" LineStackingStrategy="BlockLineHeight"
-                                   FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,12" Text="Enciende tu dispositivo" />
+                                   FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,12" Text="{DynamicResource T.Enciende}" />
                         <TextBlock x:Name="TextoVacio" FontSize="16" TextWrapping="Wrap" />
                     </StackPanel>
-                    <ItemsControl x:Name="Lista" Focusable="False" ItemTemplate="{StaticResource FilaDispositivo}" AutomationProperties.Name="Dispositivos" />
+                    <ItemsControl x:Name="Lista" Focusable="False" ItemTemplate="{StaticResource FilaDispositivo}" AutomationProperties.Name="{DynamicResource T.Dispositivos}" />
                     <!-- El que se está emparejando se despliega en su sitio, entre los demás -->
                     <Border x:Name="PanelCodigo" Style="{StaticResource Caja}" Padding="14,9,14,14" Visibility="Collapsed">
                         <StackPanel>
                             <DockPanel>
-                                <Button x:Name="BotonCancelar" DockPanel.Dock="Right" Style="{StaticResource Enlace}" FontSize="13" Content="Cancelar" Click="Cancelar_Click" />
+                                <Button x:Name="BotonCancelar" DockPanel.Dock="Right" Style="{StaticResource Enlace}" FontSize="13" Content="{DynamicResource T.Cancelar}" Click="Cancelar_Click" />
                                 <TextBlock x:Name="TextoEmparejar" Style="{StaticResource Valor}" VerticalAlignment="Center" />
                             </DockPanel>
-                            <TextBlock Margin="0,5,0,0">1. En el dispositivo, abre <Bold>Depuración inalámbrica</Bold>.</TextBlock>
+                            <TextBlock Margin="0,5,0,0"><Run Text="{DynamicResource T.Paso1}" /><Bold><Run Text="{DynamicResource T.Paso1Donde}" /></Bold>.</TextBlock>
                             <DockPanel>
                                 <TextBlock Text="2. " />
-                                <TextBlock TextWrapping="Wrap">Toca <Bold>Vincular dispositivo con código de sincronización</Bold>.</TextBlock>
+                                <TextBlock TextWrapping="Wrap"><Run Text="{DynamicResource T.Paso2}" /><Bold><Run Text="{DynamicResource T.Paso2Donde}" /></Bold>.</TextBlock>
                             </DockPanel>
-                            <TextBlock Text="3. Escribe aquí el código que aparece:" />
+                            <TextBlock Text="{DynamicResource T.Paso3}" />
                             <Grid Height="48" Margin="-3,11,-3,0">
                                 <UniformGrid x:Name="Casillas" Rows="1" />
-                                <TextBox x:Name="Codigo" Opacity="0" FontSize="24" AutomationProperties.Name="Código de 6 dígitos"
+                                <TextBox x:Name="Codigo" Opacity="0" FontSize="24" AutomationProperties.Name="{DynamicResource T.Codigo}"
                                          TextChanged="Codigo_TextChanged" GotKeyboardFocus="Codigo_Foco" LostKeyboardFocus="Codigo_Foco" />
                             </Grid>
                             <TextBlock x:Name="TextoCodigo" TextWrapping="Wrap" FontSize="13" FontWeight="SemiBold" Margin="0,9,0,0" Visibility="Collapsed"
@@ -125,10 +125,10 @@
                 <StackPanel>
                     <TextBlock x:Name="Resultado" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
                     <StackPanel x:Name="BotonesResultado" Orientation="Horizontal">
-                        <Button Style="{StaticResource Enlace}" FontWeight="SemiBold" Content="Ver video" Click="Ver_Click" />
-                        <Button Style="{StaticResource Enlace}" FontWeight="SemiBold" Content="Abrir carpeta" Margin="16,0,0,0" Click="Abrir_Click" />
+                        <Button Style="{StaticResource Enlace}" FontWeight="SemiBold" Content="{DynamicResource T.VerVideo}" Click="Ver_Click" />
+                        <Button Style="{StaticResource Enlace}" FontWeight="SemiBold" Content="{DynamicResource T.AbrirCarpeta}" Margin="16,0,0,0" Click="Abrir_Click" />
                     </StackPanel>
-                    <Button x:Name="BotonDeshacer" Style="{StaticResource Enlace}" FontWeight="SemiBold" Content="Deshacer" Visibility="Collapsed" Click="Deshacer_Click" />
+                    <Button x:Name="BotonDeshacer" Style="{StaticResource Enlace}" FontWeight="SemiBold" Content="{DynamicResource T.Deshacer}" Visibility="Collapsed" Click="Deshacer_Click" />
                 </StackPanel>
             </Border>
 
@@ -136,13 +136,13 @@
                 <StackPanel x:Name="PaginaImagen">
                     <Border Style="{StaticResource Caja}">
                         <StackPanel>
-                            <TextBlock Style="{StaticResource Nota}" Text="Sonido" />
+                            <TextBlock Style="{StaticResource Nota}" Text="{DynamicResource T.Sonido}" />
                             <UniformGrid x:Name="GrupoSonido" Rows="1" Margin="-7,5,-7,0">
-                                <RadioButton Style="{StaticResource SegmentoOpcion}" GroupName="Sonido" Tag="GrabarYOir" Content="Duplicado"
-                                             ToolTip="Se graba en la PC y se sigue oyendo en el dispositivo" />
-                                <RadioButton Style="{StaticResource SegmentoOpcion}" GroupName="Sonido" Tag="SoloGrabar" Content="Solo en la PC"
-                                             ToolTip="Se graba en la PC y el dispositivo queda en silencio" />
-                                <RadioButton Style="{StaticResource SegmentoOpcion}" GroupName="Sonido" Tag="SinSonido" Content="Sin sonido" />
+                                <RadioButton Style="{StaticResource SegmentoOpcion}" GroupName="Sonido" Tag="GrabarYOir" Content="{DynamicResource T.Duplicado}"
+                                             ToolTip="{DynamicResource T.DuplicadoAyuda}" />
+                                <RadioButton Style="{StaticResource SegmentoOpcion}" GroupName="Sonido" Tag="SoloGrabar" Content="{DynamicResource T.SoloPc}"
+                                             ToolTip="{DynamicResource T.SoloPcAyuda}" />
+                                <RadioButton Style="{StaticResource SegmentoOpcion}" GroupName="Sonido" Tag="SinSonido" Content="{DynamicResource T.SinSonido}" />
                             </UniformGrid>
                             <TextBlock x:Name="TextoSonido" Style="{StaticResource Nota}" Margin="0,5,0,0" />
                         </StackPanel>
@@ -151,17 +151,17 @@
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition /><ColumnDefinition Width="5" /><ColumnDefinition /><ColumnDefinition Width="5" /><ColumnDefinition />
                         </Grid.ColumnDefinitions>
-                        <ComboBox x:Name="Calidad" Style="{StaticResource Menu}" Tag="Calidad" SelectionChanged="Menu_Cambio" />
-                        <ComboBox x:Name="Fluidez" Grid.Column="2" Style="{StaticResource Menu}" Tag="Fluidez" SelectionChanged="Menu_Cambio" />
-                        <ComboBox x:Name="Resolucion" Grid.Column="4" Style="{StaticResource Menu}" Tag="Resolución" HorizontalContentAlignment="Right" SelectionChanged="Menu_Cambio" />
+                        <ComboBox x:Name="Calidad" Style="{StaticResource Menu}" Tag="{DynamicResource T.Calidad}" SelectionChanged="Menu_Cambio" />
+                        <ComboBox x:Name="Fluidez" Grid.Column="2" Style="{StaticResource Menu}" Tag="{DynamicResource T.Fluidez}" SelectionChanged="Menu_Cambio" />
+                        <ComboBox x:Name="Resolucion" Grid.Column="4" Style="{StaticResource Menu}" Tag="{DynamicResource T.Resolucion}" HorizontalContentAlignment="Right" SelectionChanged="Menu_Cambio" />
                     </Grid>
                     <Border Style="{StaticResource Caja}">
                         <StackPanel>
-                            <TextBlock Style="{StaticResource Nota}" Text="Nombre" />
+                            <TextBlock Style="{StaticResource Nota}" Text="{DynamicResource T.Nombre}" />
                             <Grid>
-                                <TextBlock x:Name="NombreVacio" Style="{StaticResource Valor}" Text="Automático" IsHitTestVisible="False" />
-                                <TextBox x:Name="Nombre" Style="{StaticResource Campo}" TextChanged="Nombre_TextChanged" AutomationProperties.Name="Nombre del video"
-                                         ToolTip="Vacío, usa la app que grabes y la fecha" />
+                                <TextBlock x:Name="NombreVacio" Style="{StaticResource Valor}" Text="{DynamicResource T.Automatico}" IsHitTestVisible="False" />
+                                <TextBox x:Name="Nombre" Style="{StaticResource Campo}" TextChanged="Nombre_TextChanged" AutomationProperties.Name="{DynamicResource T.NombreVideo}"
+                                         ToolTip="{DynamicResource T.NombreAyuda}" />
                             </Grid>
                         </StackPanel>
                     </Border>
@@ -169,39 +169,47 @@
                 <StackPanel x:Name="PaginaArchivo" Visibility="Collapsed">
                     <Border Style="{StaticResource Caja}">
                         <StackPanel>
-                            <TextBlock Style="{StaticResource Nota}" Text="Formato" />
+                            <TextBlock Style="{StaticResource Nota}" Text="{DynamicResource T.Formato}" />
                             <UniformGrid x:Name="GrupoFormato" Rows="1" Margin="-7,5,-7,0">
-                                <RadioButton Style="{StaticResource SegmentoOpcion}" GroupName="Formato" Tag="mkv" Content="MKV" ToolTip="Conserva lo grabado aunque la PC se apague" />
-                                <RadioButton Style="{StaticResource SegmentoOpcion}" GroupName="Formato" Tag="mp4" Content="MP4" ToolTip="Más fácil de editar" />
+                                <RadioButton Style="{StaticResource SegmentoOpcion}" GroupName="Formato" Tag="mkv" Content="MKV" ToolTip="{DynamicResource T.MkvAyuda}" />
+                                <RadioButton Style="{StaticResource SegmentoOpcion}" GroupName="Formato" Tag="mp4" Content="MP4" ToolTip="{DynamicResource T.Mp4Ayuda}" />
                             </UniformGrid>
                             <TextBlock x:Name="TextoFormato" Style="{StaticResource Nota}" Margin="0,5,0,0" />
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource Caja}">
-                        <DockPanel>
-                            <Button DockPanel.Dock="Right" Style="{StaticResource Enlace}" Margin="12,0,0,0" VerticalAlignment="Center" Content="Cambiar"
-                                    Click="Cambiar_Click" AutomationProperties.Name="Cambiar la carpeta" />
-                            <StackPanel>
-                                <TextBlock Style="{StaticResource Nota}" Text="Carpeta" />
-                                <TextBlock x:Name="Carpeta" Style="{StaticResource Valor}" />
-                            </StackPanel>
-                        </DockPanel>
-                    </Border>
+                    <Grid Margin="0,5,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition /><ColumnDefinition Width="5" /><ColumnDefinition Width="130" />
+                        </Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource Caja}" Margin="0">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource Enlace}" Margin="12,0,0,0" VerticalAlignment="Center"
+                                        Content="{DynamicResource T.CambiarCarpeta}" Click="Cambiar_Click"
+                                        AutomationProperties.Name="{DynamicResource T.CambiarCarpetaLeido}" />
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Nota}" Text="{DynamicResource T.Carpeta}" />
+                                    <TextBlock x:Name="Carpeta" Style="{StaticResource Valor}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                        <ComboBox x:Name="Idioma" Grid.Column="2" Style="{StaticResource Menu}" Tag="{DynamicResource T.Idioma}"
+                                  HorizontalContentAlignment="Right" SelectionChanged="Idioma_Cambio" />
+                    </Grid>
                     <Border Style="{StaticResource Caja}" Padding="14,12">
-                        <CheckBox x:Name="Toques" Style="{StaticResource Interruptor}" Content="Mostrar toques" Checked="Toques_Cambio" Unchecked="Toques_Cambio"
-                                  ToolTip="Marca en el video dónde tocas la pantalla" />
+                        <CheckBox x:Name="Toques" Style="{StaticResource Interruptor}" Content="{DynamicResource T.Toques}" Checked="Toques_Cambio" Unchecked="Toques_Cambio"
+                                  ToolTip="{DynamicResource T.ToquesAyuda}" />
                     </Border>
                 </StackPanel>
-                <Button x:Name="BotonMas" Style="{StaticResource Enlace}" Margin="14,7,0,-7" Content="Más opciones" Click="Mas_Click" />
+                <Button x:Name="BotonMas" Style="{StaticResource Enlace}" Margin="14,7,0,-7" Content="{DynamicResource T.MasOpciones}" Click="Mas_Click" />
             </StackPanel>
 
             <StackPanel x:Name="PanelIp" Grid.Row="3" Margin="14,10,14,-6">
                 <TextBlock x:Name="Ayuda" Style="{StaticResource Nota}" AutomationProperties.LiveSetting="Polite" />
-                <Button x:Name="BotonIp" Style="{StaticResource Enlace}" FontSize="13" Content="Escribir IP y puerto" Click="Ip_Click" />
+                <Button x:Name="BotonIp" Style="{StaticResource Enlace}" FontSize="13" Content="{DynamicResource T.EscribirIp}" Click="Ip_Click" />
                 <DockPanel x:Name="CampoIp" Margin="-14,6,-14,6" Visibility="Collapsed">
-                    <Button x:Name="BotonConectar" DockPanel.Dock="Right" Style="{StaticResource Mini}" Margin="5,0,0,0" Padding="16,6" Content="Conectar" Click="Conectar_Click" />
+                    <Button x:Name="BotonConectar" DockPanel.Dock="Right" Style="{StaticResource Mini}" Margin="5,0,0,0" Padding="16,6" Content="{DynamicResource T.Conectar}" Click="Conectar_Click" />
                     <Border Background="{DynamicResource Celda}" CornerRadius="7" Padding="14,8">
-                        <TextBox x:Name="Direccion" Style="{StaticResource Campo}" AutomationProperties.Name="IP y puerto" />
+                        <TextBox x:Name="Direccion" Style="{StaticResource Campo}" AutomationProperties.Name="{DynamicResource T.Ip}" />
                     </Border>
                 </DockPanel>
             </StackPanel>

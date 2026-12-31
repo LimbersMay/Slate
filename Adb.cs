@@ -33,8 +33,9 @@ public sealed record Fila(string Clave, string Titulo, string Detalle, string Ac
     public string? Id { get; init; }
     public bool Elegida { get; init; }
     public bool Disponible => Accion.Length > 0;
-    public bool EnUso => Accion == "En uso";
+    public bool EnUso { get; init; }
     public bool SePuedeOlvidar => Id is not null;
+    public string LeerOlvidar => Textos.De("OlvidarA", Titulo);
     public string Descripcion => $"{Accion} {Titulo}, {Detalle}".Trim();
 }
 

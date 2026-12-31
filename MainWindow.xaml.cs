@@ -49,16 +49,14 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         Tema.Seguir(this);
+        Textos.Poner(_ajustes.Idioma!);
         InitializeComponent();
         for (var i = 0; i < 6; i++) Casillas.Children.Add(NuevaCasilla());
-        Calidad.ItemsSource = new Opcion[] { new("16", "Alta", "7 GB por hora"), new("8", "Media", "3,6 GB por hora"), new("4", "Ligera", "1,8 GB por hora") };
-        Fluidez.ItemsSource = new Opcion[] { new("60", "60 fps", ""), new("30", "30 fps", "") };
-        Resolucion.ItemsSource = new Opcion[] { new("1920", "1920", ""), new("0", "Original", "") };
+        Idioma.ItemsSource = new Opcion[] { new("es", "Español", ""), new("en", "English", "") };
+        Marcar(Idioma, _ajustes.Idioma!);
         Nombre.Text = _ajustes.Nombre;
         Marcar(GrupoSonido, _ajustes.Audio);
-        Marcar(Calidad, _ajustes.Megabits);
-        Marcar(Fluidez, _ajustes.Fps);
-        Marcar(Resolucion, _ajustes.Resolucion);
+        LlenarMenus();
         Marcar(GrupoFormato, _ajustes.Formato);
         Toques.IsChecked = _ajustes.Toques;
         _cargado = true;
@@ -81,7 +79,7 @@ public partial class MainWindow : Window
         _adb = Adb.Buscar();
         if (_adb is null)
         {
-            Vacio("Rojo", "Falta scrcpy", "Instálalo desde una terminal con «winget install Genymobile.scrcpy» y vuelve a abrir la app.");
+            Vacio("Rojo", Textos.De("FaltaScrcpy"), Textos.De("FaltaScrcpyAyuda"));
             return;
         }
         await _adb.Iniciar();
@@ -92,7 +90,7 @@ public partial class MainWindow : Window
                 try { await Refrescar(_adb); }
                 catch (Exception e) when (e is Win32Exception or IOException or InvalidOperationException)
                 {
-                    Vacio("Rojo", "No se puede buscar", e.Message);
+                    Vacio("Rojo", Textos.De("NoBusca"), e.Message);
                 }
             }
             await Task.Delay(2000);
@@ -169,8 +167,8 @@ public partial class MainWindow : Window
         // Rehacer las filas a mitad de un clic lo perdería; se actualiza en la siguiente vuelta.
         if (PanelLista.IsMouseOver && Mouse.LeftButton == MouseButtonState.Pressed) return;
 
-        var filas = _listos.Select(d => new Fila(d.Id, d.Nombre, d.PorWifi ? "Wifi" : "Cable",
-            d == _actual ? "En uso" : "Usar") { Conectado = d, Id = d.PorWifi ? d.Id : null }).ToList();
+        var filas = _listos.Select(d => new Fila(d.Id, d.Nombre, Textos.De(d.PorWifi ? "Wifi" : "Cable"),
+            Textos.De(d == _actual ? "EnUso" : "Usar")) { Conectado = d, EnUso = d == _actual, Id = d.PorWifi ? d.Id : null }).ToList();
 
         var grupos = _anunciados.Where(s => !_listos.Any(d => s.EsDe(d.Id))).GroupBy(s => s.Nombre).OrderBy(g => g.Key).ToList();
         var conCodigo = grupos.Where(g => g.Any(s => s.Tipo.StartsWith("_adb-tls-pairing"))).ToList();
@@ -182,8 +180,8 @@ public partial class MainWindow : Window
             var emparejado = Adb.Emparejado(g.Key) && !_rechazados.Contains(g.Key);
             var (id, nombre) = _ajustes.Conocidos.FirstOrDefault(c => g.First().EsDe(c.Key));
             var modelo = _modelos.GetValueOrDefault(g.Key, "");
-            filas.Add(new Fila(g.Key, nombre ?? (modelo.Length > 0 ? modelo : "Dispositivo nuevo"),
-                g.First().Direccion.Split(':')[0], emparejado ? "Conectar" : "Emparejar")
+            filas.Add(new Fila(g.Key, nombre ?? (modelo.Length > 0 ? modelo : Textos.De("DispositivoNuevo")),
+                g.First().Direccion.Split(':')[0], Textos.De(emparejado ? "Conectar" : "Emparejar"))
             {
                 Direccion = emparejado ? g.FirstOrDefault(s => s.Tipo.StartsWith("_adb-tls-connect"))?.Direccion : null,
                 Codigo = g.FirstOrDefault(s => s.Tipo.StartsWith("_adb-tls-pairing")),
@@ -194,7 +192,7 @@ public partial class MainWindow : Window
 
         filas.AddRange(_ajustes.Conocidos
             .Where(c => !_ajustes.Olvidados.Contains(c.Key) && _listos.All(d => d.Id != c.Key) && !grupos.Any(g => g.First().EsDe(c.Key)))
-            .Select(c => new Fila(c.Key, c.Value, "No disponible", "") { Id = c.Key }));
+            .Select(c => new Fila(c.Key, c.Value, Textos.De("NoDisponible"), "") { Id = c.Key }));
 
         _filas = filas;
         var elegida = filas.FindIndex(f => f.Elegida);
@@ -228,7 +226,7 @@ public partial class MainWindow : Window
             _ocupado = true;
             try
             {
-                Mostrar("Ambar", $"Conectando con {f.Titulo}…");
+                Mostrar("Ambar", Textos.De("ConectandoCon", f.Titulo));
                 if (await _adb.Conectar(direccion))
                 {
                     Recordar(id => f.Clave.StartsWith($"adb-{id}-"));
@@ -278,16 +276,15 @@ public partial class MainWindow : Window
         if (grabando) return;
 
         Latir(!grabar && _filas.Count == 0);
-        if (grabar) { Mostrar("Verde", $"{_actual!.Nombre} conectado"); return; }
+        if (grabar) { Mostrar("Verde", Textos.De("Conectado", _actual!.Nombre)); return; }
 
-        if (_sinPermiso) Mostrar("Ambar", "Falta tu permiso");
-        else if (FilaElegida is not null) Mostrar("Ambar", "Falta el código");
-        else if (_filas.Count > 0) Mostrar("Gris", "Elige un dispositivo");
-        else Mostrar("Gris", "Buscando dispositivos…");
-        TituloVacio.Text = _sinPermiso ? "Acepta el aviso en el dispositivo" : "Enciende tu dispositivo";
-        TextoVacio.Text = _sinPermiso ? "" : "Activa Depuración inalámbrica en este wifi, o conéctalo por cable.";
-        Ayuda.Text = _sinPermiso ? "Acepta el aviso en el dispositivo."
-            : "¿No aparece? Enciende su pantalla.";
+        if (_sinPermiso) Mostrar("Ambar", Textos.De("FaltaPermiso"));
+        else if (FilaElegida is not null) Mostrar("Ambar", Textos.De("FaltaCodigo"));
+        else if (_filas.Count > 0) Mostrar("Gris", Textos.De("Elige"));
+        else Mostrar("Gris", Textos.De("Buscando"));
+        TituloVacio.Text = Textos.De(_sinPermiso ? "Acepta" : "Enciende");
+        TextoVacio.Text = _sinPermiso ? "" : Textos.De("EnciendeAyuda");
+        Ayuda.Text = Textos.De(_sinPermiso ? "Acepta" : "NoAparece");
         Ayuda.Visibility = Si(_filas.Count > 0 && FilaElegida is null);
     }
 
@@ -300,15 +297,15 @@ public partial class MainWindow : Window
 
         Contador.Visibility = TextoPeso.Visibility = Si(grabando && !guardando);
         TextoPulsa.Visibility = Si(grabando && !guardando);
-        TextoPulsa.Text = _grabador?.FalloSonido == true ? "La imagen sí se graba. Detener" : "Detener";
+        TextoPulsa.Text = Textos.De(_grabador?.FalloSonido == true ? "DetenerSinSonido" : "Detener");
         TextoBoton.Visibility = Si(!grabando || guardando);
         TextoBoton.FontSize = corto || guardando ? 38 : 54;
-        TextoBoton.Text = guardando ? "Guardando…" : corto && BotonesResultado.Visibility == Visibility.Visible ? "Grabar otro" : "Grabar";
+        TextoBoton.Text = Textos.De(guardando ? "Guardando" : corto && BotonesResultado.Visibility == Visibility.Visible ? "GrabarOtro" : "Grabar");
         Proximo.Visibility = Si(!corto);
         Proximo.Text = !grabando ? _destino
             : !_ajustes.NombreAutomatico ? Path.GetFileName(_grabador!.Archivo)
             : _appAhora;
-        System.Windows.Automation.AutomationProperties.SetName(BotonGrabar, guardando ? "Guardando" : grabando ? "Detener" : "Grabar");
+        System.Windows.Automation.AutomationProperties.SetName(BotonGrabar, Textos.De(guardando ? "Guardando" : grabando ? "Detener" : "Grabar"));
         System.Windows.Automation.AutomationProperties.SetHelpText(BotonGrabar, Proximo.Text);
     }
 
@@ -352,7 +349,7 @@ public partial class MainWindow : Window
         _eligiendo = _actual is not null;
         PonerFilas();
         Pintar();
-        Avisar($"{f.Titulo} olvidado");
+        Avisar(Textos.De("Olvidado", f.Titulo));
         _recienOlvidado = id;
         BotonDeshacer.Visibility = Visibility.Visible;
         try { await _adb.Desconectar(id); }
@@ -423,11 +420,11 @@ public partial class MainWindow : Window
         if (_adb is null || _ocupado || codigo.Length != 6) return;
         if (FilaElegida is not { Codigo: { } servicio })
         {
-            NotaCodigo("Esperando el código del dispositivo…");
+            NotaCodigo(Textos.De("EsperandoCodigo"));
             return;
         }
         (_ocupado, Codigo.IsReadOnly) = (true, true);
-        NotaCodigo("Emparejando…");
+        NotaCodigo(Textos.De("Emparejando"));
         var bien = false;
         try { bien = await _adb.Emparejar(servicio.Direccion, codigo); }
         catch (Exception ex) when (ex is Win32Exception or IOException or InvalidOperationException) { }
@@ -436,7 +433,7 @@ public partial class MainWindow : Window
         Codigo.Clear();
         if (!bien)
         {
-            NotaCodigo("Código incorrecto. Abre uno nuevo en el dispositivo.", true);
+            NotaCodigo(Textos.De("CodigoMal"), true);
             return;
         }
         Recordar(servicio.EsDe);
@@ -446,7 +443,7 @@ public partial class MainWindow : Window
         QuitarAviso();
         PonerFilas();
         Pintar();
-        Mostrar("Ambar", "Emparejado, conectando…");
+        Mostrar("Ambar", Textos.De("Emparejado"));
     }
 
     private void Ip_Click(object sender, RoutedEventArgs e)
@@ -459,7 +456,7 @@ public partial class MainWindow : Window
     {
         var direccion = Direccion.Text.Trim();
         if (_adb is null || direccion.Length == 0) return;
-        await Ocupar(BotonConectar, "Conectando…", async () =>
+        await Ocupar(BotonConectar, Textos.De("Conectando"), async () =>
         {
             if (await _adb.Conectar(direccion))
             {
@@ -470,7 +467,7 @@ public partial class MainWindow : Window
                 }
                 QuitarAviso();
             }
-            else Avisar($"No se pudo conectar con {direccion}. Revisa la IP y el puerto; el puerto cambia cada vez que reactivas la depuración.");
+            else Avisar(Textos.De("NoConecta", direccion));
         });
     }
 
@@ -505,7 +502,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception)
         {
-            Avisar($"No se pudo empezar a grabar: {ex.Message}");
+            Avisar(Textos.De("NoEmpieza", ex.Message));
             return;
         }
 
@@ -519,7 +516,7 @@ public partial class MainWindow : Window
         TextoPeso.Text = "";
         Pintar();
         Latir(false);
-        Mostrar("Ambar", "Preparando…");
+        Mostrar("Ambar", Textos.De("Preparando"));
         _reloj.Start();
 
         var apps = new Dictionary<string, int>();
@@ -539,7 +536,7 @@ public partial class MainWindow : Window
         BotonGrabar.IsEnabled = false; // Lo reactiva la siguiente comprobación si el equipo sigue ahí.
         Title = "Slate";
         Pintar();
-        Mostrar("Gris", "Comprobando el dispositivo…");
+        Mostrar("Gris", Textos.De("Comprobando"));
         MostrarDestino();
         MostrarResultado(g);
     }
@@ -593,14 +590,14 @@ public partial class MainWindow : Window
         {
             if (!g.Empezo && tamano == 0) return;
             _tiempo.Start();
-            Mostrar("Coral", $"Grabando {_actual?.Nombre}");
+            Mostrar("Coral", Textos.De("Grabando", _actual?.Nombre));
         }
         var t = _tiempo.Elapsed;
         var reloj = t.TotalHours >= 1 ? $"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}" : $"{t.Minutes:00}:{t.Seconds:00}";
         Contador.Text = reloj;
-        TextoPeso.Text = Peso(tamano);
+        TextoPeso.Text = Textos.Peso(tamano);
         Title = $"● {reloj} Slate";
-        if (g.FalloSonido) { Mostrar("Rojo", "Grabando sin sonido"); PintarBoton(); }
+        if (g.FalloSonido) { Mostrar("Rojo", Textos.De("GrabandoSinSonido")); PintarBoton(); }
     }
 
     /// <summary>Con el bloque enfocado, un espacio escrito sin querer cortaría la grabación. Con Intro sí se detiene.</summary>
@@ -624,20 +621,20 @@ public partial class MainWindow : Window
         if (tamano == 0)
         {
             Avisar(g.DetenidaPorUsuario
-                ? "Se detuvo antes de empezar, así que no hay video."
-                : $"No se pudo grabar. scrcpy dijo: {g.UltimoError}");
+                ? Textos.De("SinVideo")
+                : Textos.De("NoGraba", g.UltimoError));
             return;
         }
         _ultimoVideo = g.Archivo;
         var t = _tiempo.Elapsed;
         var nombre = Path.GetFileName(g.Archivo);
-        var datos = $"{(int)t.TotalMinutes} min {t.Seconds} s, {Peso(tamano)}";
-        var sinSonido = g.FalloSonido ? ". Quedó sin sonido." : "";
-        const string cortada = "Se cortó, quizá por la conexión. Guardado hasta ahí:";
+        var datos = Textos.De("Duracion", (int)t.TotalMinutes, t.Seconds, Textos.Peso(tamano));
+        var sinSonido = g.FalloSonido ? Textos.De("QuedoSinSonido") : "";
+        var cortada = Textos.De("Cortado");
         BotonDeshacer.Visibility = Visibility.Collapsed;
         BotonesResultado.Visibility = Visibility.Visible;
         PonerResultado(nombre, g.DetenidaPorUsuario ? datos + sinSonido : $"{cortada} {datos}{sinSonido}",
-            $"{(g.DetenidaPorUsuario ? "Guardado:" : cortada)} {nombre} ({datos}){sinSonido}");
+            $"{(g.DetenidaPorUsuario ? Textos.De("Guardado") : cortada)} {nombre} ({datos}){sinSonido}");
     }
 
     private void Avisar(string texto)
@@ -667,8 +664,6 @@ public partial class MainWindow : Window
         PintarBoton();
     }
 
-    private static string Peso(long b) => b >= 1L << 30 ? $"{b / (double)(1L << 30):0.0} GB" : $"{b / (double)(1L << 20):0} MB";
-
     private async void AlCerrar(object? sender, CancelEventArgs e)
     {
         _ajustes.Guardar();
@@ -693,7 +688,7 @@ public partial class MainWindow : Window
         {
             _destino = _ajustes.NombreAutomatico ? "" : Path.GetFileName(_ajustes.ArchivoNumerado());
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { _destino = "No se puede leer esa carpeta."; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { _destino = Textos.De("CarpetaMal"); }
         PintarBoton();
     }
 
@@ -716,7 +711,18 @@ public partial class MainWindow : Window
         (opciones.FirstOrDefault(o => (string)o.Tag == valor.ToString()) ?? opciones[0]).IsChecked = true;
     }
 
-    private static void Marcar(ComboBox menu, int valor)
+    private void LlenarMenus()
+    {
+        Opcion Tamano(string valor, string nombre, double gigas) => new(valor, Textos.De(nombre), Textos.De("PorHora", gigas));
+        Calidad.ItemsSource = new[] { Tamano("16", "Alta", 7), Tamano("8", "Media", 3.6), Tamano("4", "Ligera", 1.8) };
+        Fluidez.ItemsSource = new Opcion[] { new("60", "60 fps", ""), new("30", "30 fps", "") };
+        Resolucion.ItemsSource = new Opcion[] { new("1920", "1920", ""), new("0", Textos.De("Original"), "") };
+        Marcar(Calidad, _ajustes.Megabits);
+        Marcar(Fluidez, _ajustes.Fps);
+        Marcar(Resolucion, _ajustes.Resolucion);
+    }
+
+    private static void Marcar(ComboBox menu, object valor)
     {
         var opciones = menu.Items.Cast<Opcion>().ToList();
         menu.SelectedItem = opciones.FirstOrDefault(o => o.Valor == valor.ToString()) ?? opciones[0];
@@ -732,11 +738,25 @@ public partial class MainWindow : Window
 
     private void Menu_Cambio(object sender, SelectionChangedEventArgs e)
     {
-        var valor = int.Parse(((Opcion)((ComboBox)sender).SelectedItem).Valor);
+        if (((ComboBox)sender).SelectedItem is not Opcion elegida) return; // Al rellenar los menús se vacían un momento.
+        var valor = int.Parse(elegida.Valor);
         if (sender == Calidad) _ajustes.Megabits = valor;
         else if (sender == Fluidez) _ajustes.Fps = valor;
         else _ajustes.Resolucion = valor;
         AlCambiarOpcion();
+    }
+
+    private void Idioma_Cambio(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_cargado) return;
+        _ajustes.Idioma = ((Opcion)Idioma.SelectedItem).Valor;
+        _ajustes.Guardar();
+        Textos.Poner(_ajustes.Idioma);
+        LlenarMenus();
+        QuitarAviso();
+        PonerFilas();
+        MostrarDestino();
+        Pintar();
     }
 
     private void AlCambiarOpcion()
@@ -753,7 +773,7 @@ public partial class MainWindow : Window
         var archivo = PaginaArchivo.Visibility != Visibility.Visible;
         PaginaArchivo.Visibility = Si(archivo);
         PaginaImagen.Visibility = Si(!archivo);
-        BotonMas.Content = archivo ? "Menos opciones" : "Más opciones";
+        BotonMas.SetResourceReference(ContentProperty, archivo ? "T.MenosOpciones" : "T.MasOpciones");
     }
 
     /// <summary>Solo avisa de lo que este dispositivo no permite, o de lo que se puede perder.</summary>
@@ -768,14 +788,14 @@ public partial class MainWindow : Window
         var pedido = _ajustes.Audio;
         var real = _actual?.Admite(pedido) ?? pedido;
         Nota(TextoSonido, real == pedido ? ""
-            : real == ModoSonido.SinSonido ? "Sin sonido: grabarlo pide Android 11."
-            : "Quedará en silencio: duplicar pide Android 13.");
-        Nota(TextoFormato, _ajustes.Formato == "mp4" ? "Si la PC se apaga al grabar, el video se pierde." : "");
+            : real == ModoSonido.SinSonido ? Textos.De("PideAndroid11")
+            : Textos.De("PideAndroid13"));
+        Nota(TextoFormato, _ajustes.Formato == "mp4" ? Textos.De("Mp4Aviso") : "");
     }
 
     private void Cambiar_Click(object sender, RoutedEventArgs e)
     {
-        var dialogo = new OpenFolderDialog { Title = "Carpeta para las grabaciones" };
+        var dialogo = new OpenFolderDialog { Title = Textos.De("CarpetaTitulo") };
         if (Directory.Exists(_ajustes.Carpeta)) dialogo.InitialDirectory = _ajustes.Carpeta;
         if (dialogo.ShowDialog(this) != true) return;
         _ajustes.Carpeta = dialogo.FolderName;
@@ -786,7 +806,7 @@ public partial class MainWindow : Window
     private void Ver_Click(object sender, RoutedEventArgs e)
     {
         try { Process.Start(new ProcessStartInfo(_ultimoVideo!) { UseShellExecute = true }); }
-        catch (Win32Exception ex) { Avisar($"No se pudo abrir el video: {ex.Message}"); }
+        catch (Win32Exception ex) { Avisar(Textos.De("NoAbre", ex.Message)); }
     }
 
     private void Abrir_Click(object sender, RoutedEventArgs e) =>

@@ -11,6 +11,8 @@ public enum ModoSonido { GrabarYOir, SoloGrabar, SinSonido }
 /// <summary>Lo que la app recuerda entre una vez y otra.</summary>
 public sealed class Ajustes
 {
+    /// <summary>«es» o «en». Al principio, el de Windows.</summary>
+    public string? Idioma { get; set; }
     /// <summary>Vacío: el nombre se pone solo, con la app grabada y la fecha.</summary>
     public string Nombre { get; set; } = "";
     public string Carpeta { get; set; } =
@@ -45,9 +47,11 @@ public sealed class Ajustes
             if (a.Sonido == false) a.Audio = ModoSonido.SinSonido;
             a.Sonido = null;
             if (a.Formato != "mp4") a.Formato = "mkv";
+            // Sin idioma guardado viene de una versión anterior, que solo estaba en español.
+            if (a.Idioma != "en") a.Idioma = "es";
             return a;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return new(); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return new() { Idioma = Textos.DelSistema }; }
     }
 
     public void Guardar()
@@ -70,7 +74,7 @@ public sealed class Ajustes
     public string ArchivoAutomatico(string appOEquipo, DateTime inicio)
     {
         var nombre = Limpiar(appOEquipo);
-        var texto = $"{(nombre.Length > 0 ? nombre : "Grabación")} {inicio:yyyy-MM-dd HH-mm}";
+        var texto = $"{(nombre.Length > 0 ? nombre : Textos.De("SinNombre"))} {inicio:yyyy-MM-dd HH-mm}";
         var ruta = Path.Combine(Carpeta, $"{texto}.{Formato}");
         for (var n = 2; File.Exists(ruta); n++) ruta = Path.Combine(Carpeta, $"{texto} ({n}).{Formato}");
         return ruta;
