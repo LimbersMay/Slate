@@ -10,9 +10,15 @@ cierra bien al terminar.
 2. Abre **Slate** y espera a que diga que está conectado.
 3. Pulsa el botón rojo para grabar y otra vez para detener.
 
-La primera vez que se conecta un equipo pide emparejarlo: en Depuración inalámbrica, toca «Vincular dispositivo con
-código de sincronización» y escribe el código en la app. Con uno ya conectado, usa **Añadir dispositivo**. Se graba uno
+La primera vez hay que emparejarlo: elígelo en la lista y, en su Depuración inalámbrica, toca «Vincular dispositivo con
+código de sincronización» y escribe el código en la app. Para pasar a otro, usa **Cambiar dispositivo**. Se graba uno
 cada vez.
+
+La lista muestra los conectados, los que hay en el wifi y los ya conocidos. Con la pantalla apagada no se anuncian, así
+que salen como no disponibles.
+Slate solo se conecta por su cuenta a los ya emparejados con esta PC; con **Olvidar** deja de hacerlo hasta que se elijan
+en la lista. El permiso de la PC lo guarda el dispositivo: para quitarlo del todo, elimínala allí, en
+Depuración inalámbrica.
 
 Los videos nunca se sobrescriben. Sin nombre escrito, llevan el de la app que más tiempo estuvo abierta y la fecha
 (`YouTube 2026-12-30 23-45.mkv`); con nombre, van numerados (`yango_01.mkv`).

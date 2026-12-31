@@ -24,11 +24,19 @@ public partial class MainWindow : Window
     private Adb? _adb;
     private Grabador? _grabador;
     private Task _sesion = Task.CompletedTask;
-    private string? _emparejarEn;
+    private List<Dispositivo> _listos = [];
+    private List<Servicio> _anunciados = [];
+    private readonly System.Collections.ObjectModel.ObservableCollection<Fila> _filas = [];
+    private IReadOnlyDictionary<string, string> _modelos = new Dictionary<string, string>();
+    private readonly HashSet<string> _rechazados = [];
+    private string? _porEmparejar;
     private string? _ultimoVideo;
-    private HashSet<string> _antesDeAnadir = [];
-    private bool _visto, _sinPermiso, _anadiendo;
-    private bool _elegido, _poniendo;
+    private string? _recienOlvidado;
+    private Dispositivo? _actual;
+    /// <summary>Lo que se acaba de conectar a propósito: en cuanto esté listo, pasa a ser el que se graba.</summary>
+    private string? _esperado;
+    private bool _sinPermiso, _eligiendo;
+    private bool _elegido;
     private bool _ocupado;
     private bool _cerrando;
 
@@ -43,6 +51,7 @@ public partial class MainWindow : Window
         Marcar(GrupoFormato, _ajustes.Formato);
         Toques.IsChecked = _ajustes.Toques;
         _cargado = true;
+        Lista.ItemsSource = _filas;
         MostrarDestino();
         MostrarNotas();
         MaxHeight = SystemParameters.WorkArea.Height;
@@ -86,87 +95,58 @@ public partial class MainWindow : Window
 
     private async Task Refrescar(Adb adb)
     {
-        var (listos, sinPermiso) = await adb.Listar();
-        var visto = false;
-        string? emparejarEn = null;
+        var (listos, sinPermiso) = await adb.Listar(_ajustes.Olvidados);
+        var anunciados = new List<Servicio>();
 
-        if (listos.Count == 0 || _anadiendo)
+        if (listos.Count == 0 || _eligiendo)
         {
             // Cada equipo anuncia su IP y su puerto en la red; no hace falta escribirlos.
-            var anunciados = await adb.Anunciados();
-            emparejarEn = anunciados.FirstOrDefault(s => s.Tipo.StartsWith("_adb-tls-pairing"))?.Direccion;
-            var porConectar = anunciados.Where(s => s.Tipo.StartsWith("_adb-tls-connect")).ToList();
+            anunciados = await adb.Anunciados();
+            var modelos = await adb.Modelos(anunciados);
+            if (_grabador is not null || _ocupado) return;
+            (_sinPermiso, _anunciados, _modelos) = (sinPermiso, anunciados, modelos);
+            PonerDispositivos(listos);
+            PonerFilas();
+            Pintar();
+            // Solo se conectan solos los que ya se emparejaron; los demás esperan a que se elijan en la lista.
+            var porConectar = anunciados.Where(s => s.Tipo.StartsWith("_adb-tls-connect")
+                && Adb.Emparejado(s.Nombre) && !_ajustes.Olvidados.Any(s.EsDe)).ToList();
             foreach (var s in porConectar)
-                if (!await adb.Conectar(s.Direccion)) visto = true;
-            if (porConectar.Count > 0) (listos, sinPermiso) = await adb.Listar();
+                if (await adb.Conectar(s.Direccion)) _rechazados.Remove(s.Nombre);
+                else _rechazados.Add(s.Nombre);
+            if (porConectar.Count > 0) (listos, sinPermiso) = await adb.Listar(_ajustes.Olvidados);
         }
 
         if (_grabador is not null || _ocupado) return;
-        // Se cambia al final: mientras se busca, «Emparejar» sigue valiendo con la dirección anterior.
-        (_emparejarEn, _visto, _sinPermiso) = (emparejarEn, visto, sinPermiso);
-        if (_anadiendo && listos.FirstOrDefault(d => !_antesDeAnadir.Contains(d.Id)) is { } nuevo)
+        // Pudo olvidarse uno mientras se buscaba.
+        listos.RemoveAll(d => d.PorWifi && _ajustes.Olvidados.Contains(d.Id));
+        (_sinPermiso, _anunciados) = (sinPermiso, anunciados);
+        foreach (var d in listos.Where(d => _ajustes.Conocidos.GetValueOrDefault(d.Id) != d.Nombre))
         {
-            _anadiendo = false;
-            _elegido = false;
-            _ajustes.UltimoEquipo = nuevo.Id;
+            _ajustes.Conocidos[d.Id] = d.Nombre;
+            _ajustes.Guardar();
         }
         PonerDispositivos(listos);
+        if (_esperado is { } e && listos.FirstOrDefault(d => d.Id == e || e.StartsWith($"adb-{d.Id}-")) is { } nuevo) Usar(nuevo);
+        PonerFilas();
         BotonGrabar.IsEnabled = true;
         Pintar();
     }
 
-    private Dispositivo? Actual => Dispositivos.SelectedItem as Dispositivo;
-
-    /// <summary>Deja en la ventana solo lo que toca: conectar un equipo, o grabar con el que ya está.</summary>
-    private void Pintar()
-    {
-        static Visibility Si(bool v) => v ? Visibility.Visible : Visibility.Collapsed;
-        var hay = Actual is not null;
-        var conectar = !hay || _anadiendo;
-
-        BotonGrabar.Visibility = TextoBoton.Visibility = Si(hay);
-        Dispositivos.Visibility = Si(Dispositivos.Items.Count > 1);
-        PanelAjustes.Visibility = Si(!conectar);
-        PanelOpciones.Visibility = Si(!conectar && Opciones.IsChecked == true);
-        PanelConexion.Visibility = Si(conectar);
-        PanelCodigo.Visibility = Si(_emparejarEn is not null);
-        TextoAnadir.Visibility = Si(hay);
-        BotonAnadir.Visibility = Si(hay);
-        BotonAnadir.Content = _anadiendo ? "Cancelar" : "Añadir dispositivo";
-        MostrarNotas();
-
-        var (color, estado, ayuda) =
-            _sinPermiso ? (Ambar, "Falta tu permiso", "Acepta el aviso en el dispositivo.")
-            : _emparejarEn is not null ? (Ambar, "Listo para emparejar", "Escribe el código que ves en el dispositivo.")
-            : _visto ? (Ambar, "Encontrado, falta emparejarlo", "En Depuración inalámbrica, toca «Vincular dispositivo con código de sincronización».")
-            : (Gris, "Buscando tu dispositivo…", "Activa Depuración inalámbrica en el mismo wifi, o conéctalo por cable.");
-        if (Actual is { } d)
-        {
-            TextoAnadir.Text = ayuda;
-            Mostrar(Verde, $"{d.Nombre} conectado",
-                _sinPermiso && !_anadiendo ? "Acepta el aviso en el otro dispositivo." : "");
-        }
-        else Mostrar(color, estado, ayuda);
-    }
-
+    /// <summary>Si ya elegiste uno en esta sesión, no se cambia solo; si no, se propone el último que usaste.</summary>
     private void PonerDispositivos(List<Dispositivo> listos)
     {
-        if (Dispositivos.Items.Cast<Dispositivo>().SequenceEqual(listos) && (listos.Count == 0 || Actual is not null)
-            && (_elegido || Actual?.Id == _ajustes.UltimoEquipo || listos.All(d => d.Id != _ajustes.UltimoEquipo))) return;
-        // Si ya elegiste uno en esta sesión, no se cambia solo; si no, se propone el último que usaste.
-        var anterior = _elegido ? Actual?.Id : null;
-        _poniendo = true;
-        Dispositivos.ItemsSource = listos;
-        Dispositivos.SelectedItem = listos.FirstOrDefault(d => d.Id == anterior)
+        _listos = listos;
+        _actual = (_elegido ? listos.FirstOrDefault(d => d.Id == _actual?.Id) : null)
             ?? listos.FirstOrDefault(d => d.Id == _ajustes.UltimoEquipo) ?? listos.FirstOrDefault();
-        _poniendo = false;
     }
 
-    private void Dispositivos_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void Usar(Dispositivo d)
     {
-        if (_poniendo || Actual is null) return;
-        Elegir(Actual);
-        Pintar();
+        _actual = d;
+        _eligiendo = false;
+        _esperado = null;
+        Elegir(d);
     }
 
     private void Elegir(Dispositivo d)
@@ -176,12 +156,116 @@ public partial class MainWindow : Window
         _ajustes.Guardar();
     }
 
-    private void Anadir_Click(object sender, RoutedEventArgs e)
+    /// <summary>La lista para elegir: los conectados, los que se anuncian en el wifi y los conocidos que ahora no están.</summary>
+    private void PonerFilas()
     {
-        _anadiendo = !_anadiendo;
-        _antesDeAnadir = Dispositivos.Items.Cast<Dispositivo>().Select(d => d.Id).ToHashSet();
-        (_emparejarEn, _visto) = (null, false);
+        // Rehacer las filas a mitad de un clic lo perdería; se actualiza en la siguiente vuelta.
+        if (Lista.IsMouseOver && System.Windows.Input.Mouse.LeftButton == System.Windows.Input.MouseButtonState.Pressed) return;
+
+        var filas = _listos.Select(d => new Fila(d.Id, d.Nombre, d.PorWifi ? "Conectado por wifi" : "Conectado por cable",
+            d == _actual ? "En uso" : "Usar") { Conectado = d, Id = d.PorWifi ? d.Id : null }).ToList();
+
+        var grupos = _anunciados.Where(s => !_listos.Any(d => s.EsDe(d.Id))).GroupBy(s => s.Nombre).OrderBy(g => g.Key).ToList();
+        var conCodigo = grupos.Where(g => g.Any(s => s.Tipo.StartsWith("_adb-tls-pairing"))).ToList();
+        // Quien abre el código en un dispositivo ya lo está eligiendo.
+        if (grupos.All(g => g.Key != _porEmparejar)) _porEmparejar = conCodigo.Count == 1 ? conCodigo[0].Key : null;
+        foreach (var g in grupos)
+        {
+            var emparejado = Adb.Emparejado(g.Key) && !_rechazados.Contains(g.Key);
+            var (id, nombre) = _ajustes.Conocidos.FirstOrDefault(c => g.First().EsDe(c.Key));
+            var modelo = _modelos.GetValueOrDefault(g.Key, "");
+            filas.Add(new Fila(g.Key, nombre ?? (modelo.Length > 0 ? modelo : "Dispositivo nuevo"),
+                g.First().Direccion.Split(':')[0], emparejado ? "Conectar" : "Emparejar")
+            {
+                Direccion = emparejado ? g.FirstOrDefault(s => s.Tipo.StartsWith("_adb-tls-connect"))?.Direccion : null,
+                Codigo = g.FirstOrDefault(s => s.Tipo.StartsWith("_adb-tls-pairing")),
+                Id = id is not null && !_ajustes.Olvidados.Contains(id) ? id : null,
+                Elegida = g.Key == _porEmparejar,
+            });
+        }
+
+        filas.AddRange(_ajustes.Conocidos
+            .Where(c => !_ajustes.Olvidados.Contains(c.Key) && _listos.All(d => d.Id != c.Key) && !grupos.Any(g => g.First().EsDe(c.Key)))
+            .Select(c => new Fila(c.Key, c.Value, "No disponible ahora", "") { Id = c.Key }));
+
+        // Solo se tocan las filas que cambian, para no perder el foco ni un clic en las demás.
+        for (var i = 0; i < filas.Count; i++)
+            if (i == _filas.Count) _filas.Add(filas[i]);
+            else if (_filas[i] != filas[i]) _filas[i] = filas[i];
+        while (_filas.Count > filas.Count) _filas.RemoveAt(_filas.Count - 1);
+    }
+
+    private Fila? FilaElegida => _filas.FirstOrDefault(f => f.Elegida);
+
+    private async void Fila_Click(object sender, RoutedEventArgs e)
+    {
+        if (_adb is null || _ocupado || ((FrameworkElement)sender).DataContext is not Fila f) return;
         PanelResultado.Visibility = Visibility.Collapsed;
+        if (f.Conectado is { } d)
+        {
+            Usar(d);
+            Pintar();
+            return;
+        }
+        if (f.Direccion is { } direccion)
+        {
+            _ocupado = true;
+            try
+            {
+                Mostrar(Ambar, $"Conectando con {f.Titulo}…", "");
+                if (await _adb.Conectar(direccion))
+                {
+                    Recordar(id => f.Clave.StartsWith($"adb-{id}-"));
+                    _esperado = f.Clave;
+                    return;
+                }
+                _rechazados.Add(f.Clave); // El dispositivo ya no reconoce esta PC: hay que emparejar otra vez.
+            }
+            catch (Exception ex) when (ex is Win32Exception or IOException or InvalidOperationException) { return; }
+            finally { _ocupado = false; }
+        }
+        _porEmparejar = f.Clave;
+        PonerFilas();
+        Pintar();
+        if (PanelCodigo.IsVisible) Codigo.Focus();
+    }
+
+    /// <summary>Deja en la ventana solo lo que toca: elegir un dispositivo, o grabar con el que ya está.</summary>
+    private void Pintar()
+    {
+        static Visibility Si(bool v) => v ? Visibility.Visible : Visibility.Collapsed;
+        var grabar = _actual is not null && !_eligiendo;
+
+        BotonGrabar.Visibility = TextoBoton.Visibility = BotonCambiar.Visibility = Si(grabar);
+        Pantalla.MinHeight = grabar ? 248 : 140; // Al elegir, el sitio es para la lista.
+        PanelAjustes.Visibility = Si(grabar);
+        PanelOpciones.Visibility = Si(grabar && Opciones.IsChecked == true);
+        PanelConexion.Visibility = Si(!grabar);
+        PanelCodigo.Visibility = Si(FilaElegida?.Codigo is not null);
+        Lista.Visibility = Si(_filas.Count > 0);
+        BotonVolver.Visibility = Si(_actual is not null);
+        MostrarNotas();
+
+        if (grabar)
+        {
+            Mostrar(Verde, $"{_actual!.Nombre} conectado", _sinPermiso ? "Acepta el aviso en el otro dispositivo." : "");
+            return;
+        }
+        var (color, estado, ayuda) =
+            _sinPermiso ? (Ambar, "Falta tu permiso", "Acepta el aviso en el dispositivo.")
+            : FilaElegida is { Codigo: not null } ? (Ambar, "Listo para emparejar", "Escribe el código que ves en el dispositivo.")
+            : FilaElegida is not null ? (Ambar, "Falta el código", "En Depuración inalámbrica del dispositivo, toca «Vincular dispositivo con código de sincronización».")
+            : (Gris, "Buscando dispositivos…", "¿No aparece el tuyo? Enciende su pantalla y activa Depuración inalámbrica en este wifi, o conéctalo por cable.");
+        Mostrar(color, estado, ayuda);
+    }
+
+    private void Cambiar_Dispositivo(object sender, RoutedEventArgs e)
+    {
+        _eligiendo = !_eligiendo;
+        (_porEmparejar, _esperado) = (null, null);
+        _anunciados = [];
+        PanelResultado.Visibility = Visibility.Collapsed;
+        PonerFilas();
         Pintar();
     }
 
@@ -193,14 +277,53 @@ public partial class MainWindow : Window
         Ayuda.Visibility = ayuda.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    /// <summary>Deja de conectarse solo a este dispositivo hasta que se elija en la lista o se empareje otra vez.</summary>
+    private async void Olvidar_Click(object sender, RoutedEventArgs e)
+    {
+        if (_adb is null || ((FrameworkElement)sender).DataContext is not Fila { Id: { } id } f) return;
+        _ajustes.Olvidados.Add(id);
+        _ajustes.Guardar();
+        PonerDispositivos(_listos.Where(d => d.Id != id).ToList());
+        // Con otro conectado se queda en la lista; si no hay ninguno, al volver uno se pasa directamente a grabar.
+        _eligiendo = _actual is not null;
+        PonerFilas();
+        Pintar();
+        Avisar($"{f.Titulo} olvidado. Slate ya no se conectará solo a este dispositivo.");
+        _recienOlvidado = id;
+        BotonDeshacer.Visibility = Visibility.Visible;
+        try { await _adb.Desconectar(id); }
+        catch (Exception ex) when (ex is Win32Exception or IOException or InvalidOperationException) { }
+    }
+
+    private void Deshacer_Click(object sender, RoutedEventArgs e)
+    {
+        if (_recienOlvidado is { } id) Recordar(o => o == id);
+        PanelResultado.Visibility = Visibility.Collapsed;
+        PonerFilas();
+        Pintar();
+    }
+
+    private void Recordar(Predicate<string> cual)
+    {
+        if (_ajustes.Olvidados.RemoveAll(cual) > 0) _ajustes.Guardar();
+    }
+
     private async void Emparejar_Click(object sender, RoutedEventArgs e)
     {
         var codigo = Codigo.Text.Replace(" ", "");
-        if (_adb is null || _emparejarEn is not { } direccion) return;
+        if (_adb is null || FilaElegida is not { Codigo: { } servicio }) return;
         if (codigo.Length != 6 || !codigo.All(char.IsAsciiDigit)) { Avisar("El código tiene 6 dígitos."); return; }
         await Ocupar(BotonEmparejar, "Emparejando…", async () =>
         {
-            if (await _adb.Emparejar(direccion, codigo)) { Codigo.Clear(); PanelResultado.Visibility = Visibility.Collapsed; }
+            if (await _adb.Emparejar(servicio.Direccion, codigo))
+            {
+                Recordar(servicio.EsDe);
+                _rechazados.Remove(servicio.Nombre);
+                _porEmparejar = null;
+                _esperado = servicio.Nombre;
+                Codigo.Clear();
+                PanelResultado.Visibility = Visibility.Collapsed;
+            }
             else Avisar("No se pudo emparejar. Cierra la ventana del código en el dispositivo, ábrela otra vez y usa el código nuevo.");
         });
     }
@@ -211,7 +334,15 @@ public partial class MainWindow : Window
         if (_adb is null || direccion.Length == 0) return;
         await Ocupar(BotonConectar, "Conectando…", async () =>
         {
-            if (await _adb.Conectar(direccion)) PanelResultado.Visibility = Visibility.Collapsed;
+            if (await _adb.Conectar(direccion))
+            {
+                if (await _adb.Consultar(direccion) is { } d)
+                {
+                    Recordar(o => o == d.Id);
+                    _esperado = d.Id;
+                }
+                PanelResultado.Visibility = Visibility.Collapsed;
+            }
             else Avisar($"No se pudo conectar con {direccion}. Revisa la IP y el puerto; el puerto cambia cada vez que reactivas la depuración.");
         });
     }
@@ -229,7 +360,7 @@ public partial class MainWindow : Window
     private async void Grabar_Click(object sender, RoutedEventArgs e)
     {
         if (_grabador is not null) { await Detener(); return; }
-        if (_adb is null || Actual is not { } d) return;
+        if (_adb is null || _actual is not { } d) return;
         await (_sesion = Grabar(_adb, d));
     }
 
@@ -255,9 +386,9 @@ public partial class MainWindow : Window
         _ajustes.Guardar();
         _tiempo.Reset();
         PanelResultado.Visibility = Visibility.Collapsed;
-        _anadiendo = false;
+        _eligiendo = false;
         PanelAjustes.Visibility = PanelOpciones.Visibility = PanelConexion.Visibility =
-            Dispositivos.Visibility = BotonAnadir.Visibility = Visibility.Collapsed;
+            BotonCambiar.Visibility = Visibility.Collapsed;
         PonerBoton("grabando", "Detener");
         Contador.Text = "00:00";
         Contador.Visibility = Visibility.Visible;
@@ -333,7 +464,7 @@ public partial class MainWindow : Window
         {
             if (!g.Empezo && tamano == 0) return;
             _tiempo.Start();
-            Mostrar(Rojo, $"Grabando {Actual?.Nombre}", "");
+            Mostrar(Rojo, $"Grabando {_actual?.Nombre}", "");
             Latir(true);
         }
         var t = _tiempo.Elapsed;
@@ -372,13 +503,14 @@ public partial class MainWindow : Window
         var guardado = $"{Path.GetFileName(g.Archivo)} ({(int)t.TotalMinutes} min {t.Seconds} s, {Peso(tamano)})";
         Resultado.Text = (g.DetenidaPorUsuario ? "Guardado: " : "La grabación se cortó sola, probablemente por la conexión. Se guardó hasta ahí: ")
             + guardado + (g.FalloSonido ? ". Quedó sin sonido." : "");
+        BotonDeshacer.Visibility = Visibility.Collapsed;
         BotonesResultado.Visibility = PanelResultado.Visibility = Visibility.Visible;
     }
 
     private void Avisar(string texto)
     {
         Resultado.Text = texto;
-        BotonesResultado.Visibility = Visibility.Collapsed;
+        BotonesResultado.Visibility = BotonDeshacer.Visibility = Visibility.Collapsed;
         PanelResultado.Visibility = Visibility.Visible;
     }
 
@@ -459,7 +591,7 @@ public partial class MainWindow : Window
         }
 
         var pedido = _ajustes.Audio;
-        var real = Actual?.Admite(pedido) ?? pedido;
+        var real = _actual?.Admite(pedido) ?? pedido;
         Nota(TextoSonido, real == pedido
             ? pedido switch
             {
@@ -467,8 +599,8 @@ public partial class MainWindow : Window
                 ModoSonido.SoloGrabar => "Se graba en la PC y el dispositivo queda en silencio.",
                 _ => "El video no tendrá sonido.",
             }
-            : real == ModoSonido.SinSonido ? $"{Actual!.Nombre} necesita Android 11 para grabar el sonido."
-            : $"{Actual!.Nombre} necesita Android 13 para duplicar: se grabará, pero quedará en silencio.");
+            : real == ModoSonido.SinSonido ? $"{_actual!.Nombre} necesita Android 11 para grabar el sonido."
+            : $"{_actual!.Nombre} necesita Android 13 para duplicar: se grabará, pero quedará en silencio.");
         Nota(TextoCalidad, _ajustes.Megabits switch { 16 => "7 GB por hora", 8 => "3,6 GB por hora", _ => "1,8 GB por hora" });
         Nota(TextoFormato, _ajustes.Formato == "mp4" ? "Si la PC se apaga mientras grabas, el video se pierde." : "");
 

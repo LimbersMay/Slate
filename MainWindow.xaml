@@ -5,6 +5,7 @@
         SizeToContent="WidthAndHeight" ResizeMode="CanMinimize"
         WindowStartupLocation="CenterScreen">
     <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="SiEs" />
         <Style x:Key="Foco">
             <Setter Property="Control.Template">
                 <Setter.Value>
@@ -91,6 +92,40 @@
             </Setter>
         </Style>
 
+        <!-- Fila de la lista de dispositivos encontrados -->
+        <Style x:Key="Fila" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource Foco}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Fondo" CornerRadius="8" Padding="16,10" Background="#1F808080" BorderThickness="1.5" BorderBrush="Transparent">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" Text="{Binding Accion}" />
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Titulo}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Detalle}" Style="{StaticResource Suave}" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Fondo" Property="Background" Value="#33808080" />
+                            </Trigger>
+                            <DataTrigger Binding="{Binding Elegida}" Value="True">
+                                <Setter TargetName="Fondo" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                            </DataTrigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Fondo" Property="Opacity" Value="0.55" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style x:Key="Interruptor" TargetType="CheckBox">
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
             <Setter Property="Cursor" Value="Hand" />
@@ -156,12 +191,12 @@
     <StackPanel Width="396" Margin="24,12,24,24">
         <!-- El equipo: su pantalla cuenta qué pasa y lleva el botón -->
         <Border x:Name="Marco" CornerRadius="26" Background="#0C0D10" BorderBrush="#50535C" BorderThickness="2" Padding="12">
-            <Border CornerRadius="15" Background="#1B1D23" MinHeight="248" Padding="24,18">
+            <Border x:Name="Pantalla" CornerRadius="15" Background="#1B1D23" MinHeight="140" Padding="24,18">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" HorizontalAlignment="Center">
                         <Ellipse x:Name="Punto" Width="10" Height="10" Fill="#9A9CA5" VerticalAlignment="Center" />
                         <TextBlock x:Name="Estado" Margin="9,0,0,0" FontSize="16" FontWeight="SemiBold" Foreground="White"
-                                   Text="Buscando tu dispositivo…" AutomationProperties.LiveSetting="Polite" />
+                                   Text="Buscando dispositivos…" AutomationProperties.LiveSetting="Polite" />
                     </StackPanel>
                     <StackPanel VerticalAlignment="Center" Margin="0,14,0,0">
                         <TextBlock x:Name="Contador" FontSize="36" FontWeight="SemiBold" Foreground="White"
@@ -177,12 +212,24 @@
             </Border>
         </Border>
 
-        <ComboBox x:Name="Dispositivos" Margin="0,16,0,0" HorizontalAlignment="Stretch" Visibility="Collapsed"
-                  SelectionChanged="Dispositivos_SelectionChanged" AutomationProperties.Name="Dispositivo que se graba" />
-        <Button x:Name="BotonAnadir" Margin="0,12,0,0" HorizontalAlignment="Center" Content="Añadir dispositivo" Visibility="Collapsed" Click="Anadir_Click" />
+        <Button x:Name="BotonCambiar" Margin="0,12,0,0" HorizontalAlignment="Center" Content="Cambiar dispositivo" Visibility="Collapsed"
+                Click="Cambiar_Dispositivo" />
 
         <StackPanel x:Name="PanelConexion" Margin="0,16,0,0" Visibility="Collapsed">
-            <TextBlock x:Name="TextoAnadir" TextWrapping="Wrap" Margin="0,0,0,14" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite" />
+            <ItemsControl x:Name="Lista" Margin="0,0,0,6" Focusable="False" Visibility="Collapsed" AutomationProperties.Name="Dispositivos">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <DockPanel Margin="0,0,0,8">
+                            <Button DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center" Content="Olvidar" Click="Olvidar_Click"
+                                    Visibility="{Binding SePuedeOlvidar, Converter={StaticResource SiEs}}"
+                                    AutomationProperties.Name="{Binding Titulo, StringFormat=Olvidar {0}}"
+                                    ToolTip="Slate dejará de conectarse solo a este dispositivo" />
+                            <Button Style="{StaticResource Fila}" HorizontalAlignment="Stretch" IsEnabled="{Binding Disponible}"
+                                    Click="Fila_Click" AutomationProperties.Name="{Binding Descripcion}" />
+                        </DockPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
             <StackPanel x:Name="PanelCodigo" Visibility="Collapsed" Margin="0,0,0,14">
                 <TextBlock Style="{StaticResource Etiqueta}" Text="Código de 6 dígitos" />
                 <DockPanel>
@@ -199,6 +246,7 @@
                     </DockPanel>
                 </StackPanel>
             </Expander>
+            <Button x:Name="BotonVolver" Margin="0,14,0,0" HorizontalAlignment="Center" Content="Volver" Click="Cambiar_Dispositivo" />
         </StackPanel>
 
         <Border x:Name="PanelResultado" Margin="0,16,0,0" Padding="16,14" CornerRadius="12"
@@ -209,6 +257,8 @@
                     <Button Content="Ver video" Click="Ver_Click" />
                     <Button Content="Abrir carpeta" Margin="8,0,0,0" Click="Abrir_Click" />
                 </StackPanel>
+                <Button x:Name="BotonDeshacer" Content="Deshacer" Margin="0,12,0,0" HorizontalAlignment="Left"
+                        Visibility="Collapsed" Click="Deshacer_Click" />
             </StackPanel>
         </Border>
 

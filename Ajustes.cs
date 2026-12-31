@@ -24,6 +24,10 @@ public sealed class Ajustes
     public ModoSonido Audio { get; set; } = ModoSonido.GrabarYOir;
     /// <summary>El equipo elegido por última vez, para volver a proponerlo.</summary>
     public string? UltimoEquipo { get; set; }
+    /// <summary>Nombre de los dispositivos ya usados, por número de serie: al anunciarse en la red no lo dicen.</summary>
+    public Dictionary<string, string> Conocidos { get; set; } = [];
+    /// <summary>Números de serie de los dispositivos a los que ya no hay que conectarse solo.</summary>
+    public List<string> Olvidados { get; set; } = [];
     /// <summary>Así se guardaba el sonido antes de haber tres modos. Solo se lee.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? Sonido { get; set; }
