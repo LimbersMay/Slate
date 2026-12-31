@@ -3,8 +3,7 @@
 <h1 align="center">Slate</h1>
 
 <p align="center">
-  Record your Android phone or tablet on your PC with one button.<br>
-  Slate finds the device, connects to it and names the video for you.
+  A simple, minimalist app to record your Android phone's screen on your PC.
 </p>
 
 <p align="center"><b>English</b> · <a href="README.es.md">Español</a></p>
@@ -23,13 +22,21 @@
   </picture>
 </p>
 
+## Why Slate
+
+Recording your phone from a PC usually means looking up its IP and port, typing a long command and thinking of a file name, every single time. Slate turns all of that into one button.
+
+It does one thing: record. It is not a screen mirror, a remote control or a video editor. You open it, press **Record**, and the video is saved on your PC with a name you will recognize.
+
+Recording is handled by [scrcpy](https://github.com/Genymobile/scrcpy), an open source tool. Slate takes care of everything around it.
+
 ## Features
 
 - **One button.** Press the coral block to record, press it again to stop.
 - **Connects on its own.** Devices you have already paired are found over Wi-Fi, even when their port changes. USB works too.
 - **Names that make sense.** Each video is named after the app you recorded and the date: `YouTube 2026-12-30 23-45.mkv`. Nothing is ever overwritten.
 - **Sound your way.** Record it and keep hearing it on the device, record it on the PC only, or leave it out.
-- **Several devices.** Switch between phones and tablets from one list. One is recorded at a time.
+- **Several devices.** Switch between them from one list. One is recorded at a time.
 - **English and Spanish**, with light and dark themes that follow Windows.
 
 ## Requirements

@@ -3,8 +3,7 @@
 <h1 align="center">Slate</h1>
 
 <p align="center">
-  Graba en tu PC la pantalla de tu teléfono o tableta Android con un botón.<br>
-  Slate encuentra el dispositivo, lo conecta y le pone nombre al video.
+  Una app simple y minimalista para grabar en tu PC la pantalla de tu teléfono Android.
 </p>
 
 <p align="center"><a href="README.md">English</a> · <b>Español</b></p>
@@ -23,13 +22,21 @@
   </picture>
 </p>
 
+## Por qué Slate
+
+Grabar el teléfono desde la PC suele significar buscar su IP y su puerto, escribir un comando largo y pensar un nombre para el archivo, cada vez. Slate convierte todo eso en un botón.
+
+Hace una sola cosa: grabar. No es un espejo de pantalla, un control remoto ni un editor de video. La abres, pulsas **Grabar** y el video queda en tu PC con un nombre que reconocerás.
+
+De grabar se encarga [scrcpy](https://github.com/Genymobile/scrcpy), una herramienta de código abierto. Slate se ocupa de todo lo demás.
+
 ## Características
 
 - **Un solo botón.** Pulsa el bloque coral para grabar y otra vez para detener.
 - **Se conecta solo.** Encuentra por wifi los dispositivos que ya emparejaste, aunque cambie su puerto. También funciona por USB.
 - **Nombres con sentido.** Cada video lleva el nombre de la app que grabaste y la fecha: `YouTube 2026-12-30 23-45.mkv`. Nunca se sobrescribe nada.
 - **El sonido, como quieras.** Grábalo y síguelo oyendo en el dispositivo, grábalo solo en la PC o déjalo fuera.
-- **Varios dispositivos.** Cambia entre teléfonos y tabletas desde una lista. Se graba uno cada vez.
+- **Varios dispositivos.** Cambia entre ellos desde una lista. Se graba uno cada vez.
 - **Español e inglés**, con tema claro y oscuro según Windows.
 
 ## Requisitos
