@@ -13,5 +13,5 @@ New-Item -ItemType Directory -Force $dist | Out-Null
 $nombre = "Slate-$version-win-x64.exe"
 Copy-Item (Join-Path $salida 'Slate.exe') (Join-Path $dist $nombre) -Force
 $suma = (Get-FileHash (Join-Path $dist $nombre) -Algorithm SHA256).Hash.ToLower()
-"$suma  $nombre" | Set-Content (Join-Path $dist 'SHA256SUMS.txt')
+"$suma  $nombre`n" | Set-Content (Join-Path $dist 'SHA256SUMS.txt') -NoNewline # Con saltos de Windows, sha256sum no lo lee.
 "$nombre  $([math]::Round((Get-Item (Join-Path $dist $nombre)).Length / 1MB)) MB"
