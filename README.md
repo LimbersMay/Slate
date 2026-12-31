@@ -8,10 +8,10 @@ cierra bien al terminar.
 
 1. En el equipo, activa **Depuración inalámbrica** (o conéctalo por cable). Debe usar el mismo wifi que la PC.
 2. Abre **Slate** y espera a que diga que está conectado.
-3. Pulsa el botón rojo para grabar y otra vez para detener.
+3. Pulsa el bloque coral para grabar y otra vez para detener.
 
 La primera vez hay que emparejarlo: elígelo en la lista y, en su Depuración inalámbrica, toca «Vincular dispositivo con
-código de sincronización» y escribe el código en la app. Para pasar a otro, usa **Cambiar dispositivo**. Se graba uno
+código de sincronización» y escribe el código en la app; al sexto dígito se empareja solo. Para pasar a otro, usa **Cambiar**. Se graba uno
 cada vez.
 
 La lista muestra los conectados, los que hay en el wifi y los ya conocidos. Con la pantalla apagada no se anuncian, así
@@ -45,3 +45,5 @@ Requiere el SDK de .NET 10 y scrcpy (`winget install Genymobile.scrcpy`).
 - `Grabador.cs`: lanza scrcpy sin ventana y lo detiene con Ctrl+C.
 - `Ajustes.cs`: preferencias (`%APPDATA%\Slate\ajustes.json`) y nombre del siguiente video.
 - `MainWindow.xaml` y `.cs`: la ventana.
+- `Estilos.xaml` y `Tema.cs`: el aspecto de los controles y los colores, claros u oscuros según Windows.
+- `docs/design`: las rondas de propuestas de icono e interfaz.

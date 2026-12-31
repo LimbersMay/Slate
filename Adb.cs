@@ -33,6 +33,7 @@ public sealed record Fila(string Clave, string Titulo, string Detalle, string Ac
     public string? Id { get; init; }
     public bool Elegida { get; init; }
     public bool Disponible => Accion.Length > 0;
+    public bool EnUso => Accion == "En uso";
     public bool SePuedeOlvidar => Id is not null;
     public string Descripcion => $"{Accion} {Titulo}, {Detalle}".Trim();
 }
@@ -109,10 +110,13 @@ public sealed class Adb
     {
         if (_conocidos.TryGetValue(serie, out var d)) return d;
         var datos = (await Ejecutar(8000, "-s", serie, "shell",
-            "getprop ro.serialno; getprop ro.product.marketname; getprop ro.product.model; getprop ro.build.version.sdk"))
+            "getprop ro.serialno; getprop ro.product.marketname; getprop ro.product.model; getprop ro.build.version.sdk; " +
+            "settings get global device_name"))
             .Split('\n').Select(l => l.Trim()).ToArray();
         if (datos.Length < 4 || datos[0].Length == 0) return null;
-        return _conocidos[serie] = new Dispositivo(serie, datos[0], datos[1].Length > 0 ? datos[1] : datos[2],
+        // Nombre comercial, si no el que le puso su dueño, y si no el modelo («SM-G975U»).
+        var puesto = datos.ElementAtOrDefault(4) is { Length: > 0 } n && n != "null" ? n : datos[2];
+        return _conocidos[serie] = new Dispositivo(serie, datos[0], datos[1].Length > 0 ? datos[1] : puesto,
             int.TryParse(datos[3], out var sdk) ? sdk : int.MaxValue);
     }
 
@@ -185,14 +189,22 @@ public sealed class Adb
         p.Start();
         p.BeginOutputReadLine();
         p.BeginErrorReadLine();
-        await Task.WhenAny(p.WaitForExitAsync(), Task.Delay(800));
+        var hay = false;
+        for (var i = 0; i < 15 && !hay && !p.HasExited; i++)
+        {
+            await Task.Delay(200);
+            lock (texto) hay = texto.Length > 0;
+        }
+        await Task.Delay(300);
+        var termino = p.HasExited;
         try { p.Kill(); } catch (InvalidOperationException) { }
 
         string leido;
         lock (texto) leido = texto.ToString();
         foreach (Match m in Regex.Matches(leido, @"instance: ""([^""]+)""[^}]*?product_model: ""([^""]+)"""))
             _modelos[m.Groups[1].Value] = m.Groups[2].Value;
-        foreach (var s in anunciados) _modelos.TryAdd(s.Nombre, "");
+        // Si no dio tiempo a que respondiera, se vuelve a preguntar en la siguiente vuelta.
+        if (hay || termino) foreach (var s in anunciados) _modelos.TryAdd(s.Nombre, "");
         return _modelos;
     }
 
